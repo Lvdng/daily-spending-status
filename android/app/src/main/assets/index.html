@@ -401,6 +401,16 @@ body{background-image:none!important}
 .hero-amount{font-size:36px!important}
 .stat-big{font-size:34px!important}
 
+/* 输入联想下拉 */
+.ac-wrap{flex:1; min-width:0; position:relative}
+.ac-list{position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:36; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.10); display:none; max-height:238px; overflow-y:auto; -webkit-overflow-scrolling:touch}
+.ac-list.show{display:block}
+.ac-item{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:11px 13px; font-size:14px; color:var(--ink); text-align:left; border-bottom:1px solid var(--line); background:var(--card)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:active{background:var(--card-2)}
+.ac-item .ac-v{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ac-item .ac-n{font-size:11.5px; color:var(--ink-3); flex:0 0 auto}
+
 </style>
 </head>
 <body>
@@ -432,12 +442,17 @@ body{background-image:none!important}
         </div>
         <div class="chips" id="catChips"></div>
         <div class="field-row">
-          <label class="field"><span class="fico">📝</span><input id="inpNote" type="text" placeholder="吃了啥 / 买了啥（选填）" maxlength="40" autocomplete="off"></label>
+          <div class="ac-wrap">
+            <label class="field"><input id="inpNote" type="text" placeholder="吃了啥 / 买了啥（选填）" maxlength="40" autocomplete="off"></label>
+            <div class="ac-list" id="acNote"></div>
+          </div>
         </div>
         <div class="field-row">
-          <label class="field"><span class="fico">🏪</span><input id="inpShop" type="text" placeholder="店铺 / 商家（选填）" maxlength="30" autocomplete="off"></label>
+          <div class="ac-wrap">
+            <label class="field"><input id="inpShop" type="text" placeholder="店铺 / 商家（选填）" maxlength="30" autocomplete="off"></label>
+            <div class="ac-list" id="acShop"></div>
+          </div>
         </div>
-        <div class="quick-note" id="quickNotes"></div>
         <button class="time-btn" id="btnTime"><span>🕐</span><b id="timeLabel">今天 现在</b><span style="opacity:.6">▾</span></button>
         <div class="time-edit" id="timeEdit">
           <input type="date" id="inpDate">
@@ -802,20 +817,58 @@ function renderCatChips() {
   }));
 }
 
-function renderQuickNotes() {
-  const box = $('#quickNotes');
-  const seen = new Map();
-  Store.records.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).forEach(r => {
-    const key = r.note && r.note.trim();
-    if (key && !seen.has(key)) seen.set(key, r);
+function renderQuickNotes() { /* 已改为输入时联想，静态标签行移除 */ }
+
+/* ---------- 输入联想（历史备注 / 店铺） ---------- */
+function acPool(field) {
+  const m = new Map();
+  Store.records.forEach(r => {
+    const v = String(r[field] || '').trim();
+    if (!v) return;
+    m.set(v, (m.get(v) || 0) + 1);
   });
-  const items = Array.from(seen.keys()).slice(0, 8);
-  if (!items.length) { box.innerHTML = ''; return; }
-  box.innerHTML = items.map(n => `<button class="qn" data-note="${esc(n)}">${esc(n)}</button>`).join('');
-  $$('.qn', box).forEach(b => b.addEventListener('click', () => {
-    $('#inpNote').value = b.dataset.note;
-    $('#inpAmount').focus();
-  }));
+  return Array.from(m.entries()).map(([v, n]) => ({ v, n }));
+}
+
+function bindAutoComplete(inputId, listId, field, limit) {
+  const inp = document.getElementById(inputId);
+  const box = document.getElementById(listId);
+  if (!inp || !box) return;
+  const max = limit || 6;
+
+  const render = () => {
+    const q = inp.value.trim().toLowerCase();
+    const all = acPool(field);
+    let list;
+    if (q) {
+      list = all.filter(x => x.v.toLowerCase().indexOf(q) >= 0);
+      list.sort((a, b) => {
+        const as = a.v.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        const bs = b.v.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        if (as !== bs) return as - bs;
+        if (b.n !== a.n) return b.n - a.n;
+        return a.v < b.v ? -1 : 1;
+      });
+    } else {
+      list = all.sort((a, b) => (b.n - a.n) || (a.v < b.v ? -1 : 1));
+    }
+    const items = list.slice(0, max);
+    if (!items.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.innerHTML = items.map(x =>
+      `<button type="button" class="ac-item" data-v="${esc(x.v)}"><span class="ac-v">${esc(x.v)}</span><span class="ac-n">${x.n} 次</span></button>`
+    ).join('');
+    box.classList.add('show');
+    Array.prototype.forEach.call(box.querySelectorAll('.ac-item'), b => {
+      b.addEventListener('click', () => {
+        inp.value = b.getAttribute('data-v');
+        box.classList.remove('show');
+      });
+    });
+  };
+
+  inp.addEventListener('input', render);
+  inp.addEventListener('focus', render);
+  inp.addEventListener('blur', () => setTimeout(() => box.classList.remove('show'), 200));
 }
 
 function syncTimeLabel() {
@@ -1927,6 +1980,8 @@ function bindEvents() {
   $('#inpAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
   $('#inpNote').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
   $('#inpShop').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
+  bindAutoComplete('inpNote', 'acNote', 'note');
+  bindAutoComplete('inpShop', 'acShop', 'shop');
   $('#btnTime').addEventListener('click', () => {
     $('#timeEdit').classList.toggle('show');
     if ($('#timeEdit').classList.contains('show')) {
