@@ -289,6 +289,119 @@ body.ai-mode #view-ai{padding-bottom:10px}
 .switch.on{background:var(--accent)}
 .switch.on::after{transform:translateX(18px)}
 </style>
+<style id="flat-theme">
+/* ===== 简洁主题 · 白底 / 细线 / 单一主色 ===== */
+:root{
+  color-scheme:light;
+  --bg:#f4f5f6;
+  --card:#ffffff;
+  --card-2:#f6f7f8;
+  --ink:#111418;
+  --ink-2:#4d5560;
+  --ink-3:#98a0ab;
+  --line:#e7e9ec;
+  --accent:#137a4f;
+  --accent-2:#0f6340;
+  --accent-soft:#eaf4ef;
+  --danger:#d93a3f;
+  --danger-soft:#fdecec;
+  --shadow:none;
+  --radius:14px;
+  --radius-sm:10px;
+  --tabbar-bg:#ffffff;
+}
+html,body{background:var(--bg)!important}
+body{background-image:none!important}
+
+/* 顶栏 */
+.topbar{position:sticky; top:0; z-index:40; background:var(--bg); border-bottom:1px solid var(--line)}
+.topbar .wrap{height:52px}
+.brand{font-size:15.5px; font-weight:650; letter-spacing:0}
+.logo{width:24px; height:24px; border-radius:7px; background:var(--accent)!important; box-shadow:none!important; font-size:12px}
+.icon-btn{border-radius:10px}
+
+/* 卡片 */
+.card{box-shadow:none!important; border:1px solid var(--line)!important; border-radius:var(--radius)!important}
+.section-title{margin:18px 2px 8px; font-size:12.5px; font-weight:600; color:var(--ink-3); letter-spacing:.4px}
+
+/* 首页 */
+.hero{padding:16px 18px 14px; margin-top:8px}
+.hero-amount{font-size:38px; letter-spacing:-1.2px; font-weight:700}
+.hero-amount .cur{font-size:20px}
+.hero-badges{gap:16px; margin-top:10px}
+.badge{background:none!important; border:none!important; padding:0!important; font-size:12px; color:var(--ink-3)}
+.badge b{color:var(--ink-2)}
+.form-card{padding:16px; margin-top:10px}
+.amount-input{font-size:34px; font-weight:700}
+.chips{gap:7px; padding:12px 0 2px}
+.chip{padding:7px 11px!important; border-radius:9px!important; background:var(--card)!important; border:1px solid var(--line)!important; font-size:13px!important; color:var(--ink-2)!important; transition:background .12s,color .12s,border-color .12s!important}
+.chip:active{transform:none!important; background:var(--card-2)!important}
+.chip.on{background:var(--ink)!important; color:#fff!important; border-color:var(--ink)!important; font-weight:600}
+.chip.cat.on{background:var(--ink)!important; color:#fff!important; border-color:var(--ink)!important}
+.chip .dot{width:6px; height:6px}
+.chip.on .dot{box-shadow:none!important}
+.field{height:44px!important; background:var(--card)!important; border-radius:var(--radius-sm)!important}
+.field .fico{display:none}
+.time-btn{background:var(--card)!important; border-radius:9px!important; margin-top:10px}
+.btn-primary{background:var(--accent)!important; box-shadow:none!important; border-radius:12px!important; height:48px!important; font-size:15.5px!important; letter-spacing:.3px!important}
+.btn-primary:active{background:var(--accent-2)!important; transform:none!important; box-shadow:none!important}
+.btn-ghost{background:var(--card)!important; border-radius:12px!important; height:48px!important; font-weight:500!important}
+.qn{background:var(--card-2)!important; border:1px solid var(--line)!important; border-radius:8px!important}
+
+/* 列表 */
+.day-head{padding:16px 4px 6px}
+.day-card{padding:0 14px!important; margin-bottom:1px}
+.rec{padding:12px 0}
+.rec-ico{width:36px!important; height:36px!important; border-radius:10px!important; font-size:18px!important; background:var(--card-2)!important}
+.rec-title{font-size:14.5px}
+.rec-amt{font-size:15.5px}
+
+/* 工具条 */
+.toolbar{margin-top:4px}
+.seg{background:var(--card)!important; border-radius:10px!important}
+.seg button{height:32px!important; border-radius:8px!important; font-size:12.5px!important}
+.seg button.on{background:var(--ink)!important; box-shadow:none!important}
+.month-nav{padding:8px 0 2px}
+.month-nav button{background:var(--card)!important; border-radius:9px!important}
+.search-box{border-radius:10px!important; height:40px!important; margin-top:8px}
+
+/* 统计 */
+.stat-total{padding:18px; margin-top:10px}
+.stat-big{font-size:36px; letter-spacing:-1.2px}
+.stat-grid{gap:7px; margin-top:12px}
+.stat-cell{border-radius:10px!important; background:var(--card-2)!important}
+.panel{padding:16px 16px 10px; margin-top:10px}
+.cat-row .cr-bar{height:6px}
+
+/* 设置 */
+.set-group{margin-top:14px}
+.set-ico{width:32px!important; height:32px!important; border-radius:9px!important; background:var(--card-2)!important}
+.set-row{padding:13px 0}
+.set-title{font-size:14px; font-weight:500}
+.sheet-title .st-close{border-radius:9px!important}
+
+/* 底部导航 */
+.tabbar-inner{background:var(--tabbar-bg)!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; box-shadow:none!important; border-top:1px solid var(--line)!important}
+.tab-btn{height:56px!important; font-size:10.5px!important}
+.tab-btn.on{color:var(--ink)!important; font-weight:600}
+.tab-btn.on .tb-ico{transform:none!important}
+.tab-btn.on::after{display:none!important}
+
+/* 弹层：修掉遮罩拦截点击的 bug */
+.mask{pointer-events:none!important; background:rgba(17,20,24,.42)!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important}
+.mask.show{pointer-events:auto!important}
+.sheet{border-radius:18px 18px 0 0!important; box-shadow:0 -6px 24px rgba(0,0,0,.12)!important; padding:8px 18px calc(16px + env(safe-area-inset-bottom))!important}
+.sheet-grab{margin:4px auto 12px!important}
+.toast{border-radius:10px!important; background:rgba(17,20,24,.94)!important}
+/* 细节微调 */
+.view{padding-bottom:84px!important}
+.empty{padding:30px 20px!important}
+.empty .em-ico{font-size:26px!important; margin-bottom:8px!important}
+.set-ico{filter:grayscale(1); opacity:.5}
+.hero-amount{font-size:36px!important}
+.stat-big{font-size:34px!important}
+
+</style>
 </head>
 <body>
 
@@ -459,16 +572,16 @@ function normTime(t) {
 
 /* ---------- 默认分类 ---------- */
 const DEFAULT_CATS = [
-  { id: 'lunch', name: '午餐', emoji: '🍚', color: '#f59e0b' },
-  { id: 'dinner', name: '晚餐', emoji: '🍜', color: '#6366f1' },
-  { id: 'breakfast', name: '早餐', emoji: '🥣', color: '#10b981' },
-  { id: 'snack', name: '零食饮品', emoji: '🧋', color: '#ec4899' },
-  { id: 'daily', name: '生活用品', emoji: '🧻', color: '#06b6d4' },
-  { id: 'transport', name: '交通', emoji: '🚌', color: '#8b5cf6' },
-  { id: 'fun', name: '娱乐', emoji: '🎮', color: '#f43f5e' },
-  { id: 'other', name: '其他', emoji: '📦', color: '#94a3b8' }
+  { id: 'lunch', name: '午餐', emoji: '🍚', color: '#d9a441' },
+  { id: 'dinner', name: '晚餐', emoji: '🍜', color: '#7c83cc' },
+  { id: 'breakfast', name: '早餐', emoji: '🥣', color: '#4fa383' },
+  { id: 'snack', name: '零食饮品', emoji: '🧋', color: '#cc7a99' },
+  { id: 'daily', name: '生活用品', emoji: '🧻', color: '#4f9fb0' },
+  { id: 'transport', name: '交通', emoji: '🚌', color: '#8f7bc0' },
+  { id: 'fun', name: '娱乐', emoji: '🎮', color: '#cc6b68' },
+  { id: 'other', name: '其他', emoji: '📦', color: '#93a1ad' }
 ];
-const CAT_COLORS = ['#f59e0b', '#6366f1', '#10b981', '#ec4899', '#06b6d4', '#8b5cf6', '#f43f5e', '#94a3b8', '#eab308', '#14b8a6', '#f97316', '#8b5cf6'];
+const CAT_COLORS = ['#d9a441', '#7c83cc', '#4fa383', '#cc7a99', '#4f9fb0', '#8f7bc0', '#cc6b68', '#93a1ad', '#b8a24a', '#5aa89a', '#cc8a5c', '#8f7bc0'];
 const CAT_EMOJIS = ['🍚', '🍜', '🥣', '🧋', '🧻', '🚌', '🎮', '📦', '🍱', '🍔', '🍗', '☕', '🍎', '🛒', '👕', '💊', '🎬', '🎁', '📱', '✈️', '🏠', '💡', '🐱', '💰'];
 
 /* ---------- 存储层：IndexedDB + localStorage 镜像 ---------- */
@@ -669,7 +782,7 @@ function catIconStyle(c) {
 /* ---------- 首页表单 ---------- */
 function guessCat() {
   const h = new Date().getHours();
-  if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 10 && h < 16) return 'lunch';
   if (h >= 16 && h < 21) return 'dinner';
   return Store.settings.lastCat || 'snack';
 }
@@ -772,7 +885,7 @@ function recItemHTML(r) {
   const title = r.note && r.note.trim() ? esc(r.note) : esc(c.name);
   const catTxt = r.note && r.note.trim() ? `<span class="cat-name">· ${esc(c.name)}</span>` : '';
   const sub = [];
-  if (r.shop) sub.push('<span class="shop">🏪 ' + esc(r.shop) + '</span>');
+  if (r.shop) sub.push('<span class="shop">' + esc(r.shop) + '</span>');
   if (!r.note && !r.shop) sub.push('未填备注');
   return `<div class="rec" data-id="${esc(r.id)}">
     <div class="rec-ico" style="${catIconStyle(c)}">${esc(c.emoji)}</div>
@@ -1082,11 +1195,11 @@ function drawTrend(box, series) {
   for (let i = 0; i < n; i++) line += (i === 0 ? 'M' : 'L') + xf(i).toFixed(1) + ',' + yf(vals[i]).toFixed(1) + ' ';
   const area = line + `L${xf(n - 1).toFixed(1)},${PT + ih} L${xf(0).toFixed(1)},${PT + ih} Z`;
 
-  let grid = '';
+  let grid = '', ylabels = '';
   [0, .5, 1].forEach(k => {
     const y = PT + ih - k * ih;
     grid += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="var(--line)" stroke-width="1" stroke-dasharray="${k === 0 ? '0' : '3 4'}"/>`;
-    if (k > 0) grid += `<text x="${PL}" y="${y - 5}" font-size="9.5" fill="var(--ink-3)">¥${money(maxV * k)}</text>`;
+    if (k > 0) ylabels += `<text x="${PL}" y="${y - 5}" font-size="9.5" fill="var(--ink-3)" stroke="var(--card)" stroke-width="2.5" paint-order="stroke">¥${money(maxV * k)}</text>`;
   });
 
   let dots = '', hits = '';
@@ -1115,6 +1228,7 @@ function drawTrend(box, series) {
     <path d="${area}" fill="url(#tg)"/>
     <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${dots}
+    ${ylabels}
     ${xlabels}
     ${hits}
   </svg><div class="chart-tip" id="trendTip"></div>`;
@@ -1266,7 +1380,7 @@ function renderStats() {
       ${shopArr.map((x, i) => `
         <div class="rank-row" data-shop="${esc(x.name)}" style="cursor:pointer">
           <span class="rank-no">${i + 1}</span>
-          <div class="rank-main"><div class="rank-name">🏪 ${esc(x.name)}</div><div class="rank-sub">去过 ${x.n} 次 · 最近 ${D.dayLabel(x.last)}</div></div>
+          <div class="rank-main"><div class="rank-name">${esc(x.name)}</div><div class="rank-sub">去过 ${x.n} 次 · 最近 ${D.dayLabel(x.last)}</div></div>
           <div class="rank-amt num">¥${money(x.v)}<small>均 ¥${money(x.v / x.n)}</small></div>
         </div>`).join('')}
     </div>`;
@@ -1298,7 +1412,7 @@ function openShopSheet(name) {
   const total = rs.reduce((s, r) => s + r.amount, 0);
   openSheet(`
     <div class="sheet-grab"></div>
-    <div class="sheet-title"><span>🏪 ${esc(name)}</span><button class="st-close" id="shopClose">✕</button></div>
+    <div class="sheet-title"><span>${esc(name)}</span><button class="st-close" id="shopClose">✕</button></div>
     <div class="hero-badges" style="margin-top:0;margin-bottom:6px">
       <span class="badge">去过 <b>${rs.length}</b> 次</span>
       <span class="badge">共花 <b>¥${money(total)}</b></span>
@@ -1411,6 +1525,9 @@ function renderSettings() {
 
 /* ---------- 导出 / 导入 ---------- */
 function download(filename, text, mime) {
+  if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') {
+    try { window.AndroidApp.saveFile(filename, text, mime); return; } catch (e) { console.warn('native save failed', e); }
+  }
   const blob = new Blob([text], { type: mime + ';charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1687,7 +1804,7 @@ async function sendAI() {
     state.aiMessages.push({ role: 'assistant', content: ans });
     renderAI();
   } catch (e) {
-    ph.querySelector('.ai-bubble').innerHTML = '出错了：' + esc(e && e.message ? e.message : '网络异常') + '<br><span style="font-size:12px;color:var(--ink-3)">检查一下 API 地址、Key 是否正确，以及该接口是否允许浏览器直连（CORS）。</span>';
+    ph.querySelector('.ai-bubble').innerHTML = '出错了：' + esc(e && e.message ? e.message : '网络异常') + '<br><span style="font-size:12px;color:var(--ink-3)">检查一下 API 地址、Key 是否正确，以及该接口是否允许本机直连（CORS）。</span>';
     ph.querySelector('.ai-bubble').style.color = 'var(--danger)';
     scrollAIToBottom();
   }
@@ -1753,9 +1870,9 @@ function openGuide() {
     <div class="sheet-grab"></div>
     <div class="sheet-title"><span>使用说明</span><button class="st-close" id="gdClose">✕</button></div>
     <div style="font-size:14px;line-height:1.85;color:var(--ink-2)">
-      <p><b style="color:var(--ink)">① 数据存在哪里？</b><br>存在这台手机的浏览器本地数据库（IndexedDB），APP 不联网、不上传。关掉后台、重启手机都不会丢。</p>
-      <p><b style="color:var(--ink)">② 什么情况会丢？</b><br>删除 App/清除浏览器数据/换手机。所以请定期在「我的 → 导出备份」存一份 json 到网盘或电脑；换手机时导入即可。<b style="color:var(--ink)">只要备份文件在，数据就永远在。</b></p>
-      <p><b style="color:var(--ink)">③ 装到手机主屏幕</b><br>iPhone：Safari 打开 → 底部分享按钮 → “添加到主屏幕”。<br>安卓：Chrome/夸克/系统浏览器打开 → 菜单 → “添加到桌面/主屏幕”。</p>
+      <p><b style="color:var(--ink)">① 数据存在哪里？</b><br>存在 App 自己的本地数据库（IndexedDB），文件就在 App 私有目录里，不联网、不上传。关掉后台、重启手机都不会丢。</p>
+      <p><b style="color:var(--ink)">② 什么情况会丢？</b><br>卸载 App / 在系统设置里清除 App 数据 / 换手机。所以请定期在「我的 → 导出备份」存一份 json 到网盘或电脑；换手机时导入即可。<b style="color:var(--ink)">只要备份文件在，数据就永远在。</b></p>
+      <p><b style="color:var(--ink)">③ 换手机怎么办？</b><br>「我的 → 导出备份」会存一个 json 到手机的「下载/日日账」文件夹，把它发到新手机，打开 App 用「导入备份」选这个文件即可。</p>
       <p><b style="color:var(--ink)">④ 记账小技巧</b><br>金额输入后直接按键盘“完成/前往”就能保存；备注填“鸭腿饭”这类具体内容，方便以后按店铺、按标签统计。店铺填了之后，统计页会有「常去的店」排行。</p>
       <p><b style="color:var(--ink)">⑤ AI 助手</b><br>在「我的 → AI 配置」填 OpenAI 兼容接口的 Base URL、Key、模型名即可。之后可以问“这个月午饭花了多少”“哪家店去得最多”。</p>
     </div>
