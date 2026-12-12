@@ -6,12 +6,14 @@ android {
     namespace 'com.lvdng.ririzhang'
     compileSdk 34
 
+    def buildNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '3').toInteger()
+
     defaultConfig {
         applicationId "com.lvdng.ririzhang"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0.0"
+        versionCode buildNo + 100
+        versionName "1.0." + buildNo
     }
 
     signingConfigs {
