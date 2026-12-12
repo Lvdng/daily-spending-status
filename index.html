@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f4f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1512" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日日账">
+<meta name="format-detection" content="telephone=no">
+<title>日日账 · 每日消费记录</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<style>
+:root{
+  --bg:#f3f6f4;
+  --bg-glow:rgba(14,159,110,.13);
+  --card:#ffffff;
+  --card-2:#fafbfa;
+  --ink:#14201a;
+  --ink-2:#5a6a61;
+  --ink-3:#94a29a;
+  --line:#e7ece8;
+  --accent:#0e9f6e;
+  --accent-2:#0a7d56;
+  --accent-soft:#e4f5ee;
+  --danger:#e0454b;
+  --danger-soft:#fdecec;
+  --shadow:0 1px 2px rgba(18,40,28,.04), 0 10px 30px rgba(18,40,28,.06);
+  --radius:20px;
+  --radius-sm:14px;
+  --tabbar-bg:rgba(255,255,255,.88);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1512;
+    --bg-glow:rgba(16,185,129,.10);
+    --card:#18211c;
+    --card-2:#141c18;
+    --ink:#e9f0ec;
+    --ink-2:#9fb0a6;
+    --ink-3:#6d7d74;
+    --line:#25312b;
+    --accent:#2fbd8a;
+    --accent-2:#24a577;
+    --accent-soft:#16322a;
+    --danger:#ff6b70;
+    --danger-soft:#331b1c;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25);
+    --tabbar-bg:rgba(20,28,24,.9);
+  }
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0; min-height:100%;
+  background-color:var(--bg);
+  background-image:linear-gradient(180deg, var(--bg-glow), transparent 320px);
+  background-repeat:no-repeat;
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","MiSans","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  font-size:15px; line-height:1.45;
+}
+button{font:inherit; color:inherit; background:none; border:none; padding:0; cursor:pointer; touch-action:manipulation}
+input,textarea,select{font:inherit; color:inherit}
+::selection{background:var(--accent-soft); color:var(--accent-2)}
+.wrap{max-width:520px; margin:0 auto; padding:0 16px; position:relative; z-index:1}
+.num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+
+/* ---------- topbar ---------- */
+.topbar{position:relative; z-index:2}
+.topbar .wrap{display:flex; align-items:center; justify-content:space-between; height:58px; padding-top:env(safe-area-inset-top)}
+.brand{display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px; letter-spacing:.2px}
+.logo{width:26px; height:26px; border-radius:9px; background:linear-gradient(145deg,#18b57e,#0a7d56); color:#fff; display:grid; place-items:center; font-size:14px; font-weight:800; box-shadow:0 4px 10px rgba(14,159,110,.32)}
+.top-actions{display:flex; align-items:center; gap:6px}
+.icon-btn{width:38px; height:38px; border-radius:13px; display:grid; place-items:center; font-size:17px; color:var(--ink-2); background:transparent; transition:background .15s}
+.icon-btn:active{background:var(--line)}
+
+/* ---------- views ---------- */
+.view{display:none; padding-bottom:12px}
+.view.active{display:block; animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+.card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.02)}
+.section-title{display:flex; align-items:baseline; justify-content:space-between; margin:22px 2px 10px; font-size:14px; font-weight:600; color:var(--ink-2)}
+.section-title .link{font-size:13px; color:var(--accent); font-weight:500}
+
+/* ---------- hero ---------- */
+.hero{padding:18px 20px 16px; margin-top:4px; position:relative; overflow:hidden}
+.hero-top{display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--ink-3)}
+.hero-month{color:var(--ink-2)}
+.hero-amount{display:flex; align-items:baseline; gap:4px; margin:6px 0 2px; font-size:42px; font-weight:750; letter-spacing:-1.5px; line-height:1.15}
+.hero-amount .cur{font-size:22px; font-weight:600; color:var(--ink-2); letter-spacing:0}
+.hero-sub{font-size:13px; color:var(--ink-3)}
+.hero-sub b{color:var(--ink-2); font-weight:600}
+.hero-badges{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+.badge{font-size:12px; padding:5px 10px; border-radius:9px; background:var(--card-2); color:var(--ink-2); border:1px solid var(--line)}
+.badge b{color:var(--ink); font-weight:650}
+
+/* ---------- quick form ---------- */
+.form-card{padding:16px 18px 18px; margin-top:12px}
+.amount-row{display:flex; align-items:baseline; gap:6px; padding-bottom:10px; border-bottom:1px solid var(--line)}
+.amount-row .cur{font-size:26px; font-weight:600; color:var(--ink-3)}
+.amount-input{flex:1; min-width:0; border:none; outline:none; background:transparent; font-size:38px; font-weight:700; letter-spacing:-1px; padding:2px 0; color:var(--ink)}
+.amount-input::placeholder{color:var(--ink-3); opacity:.3; font-weight:600}
+.chips{display:flex; flex-wrap:wrap; gap:8px; padding:12px 0 4px}
+.chip{flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; padding:8px 13px; border-radius:999px; background:var(--card-2); border:1px solid var(--line); font-size:13.5px; color:var(--ink-2); transition:transform .1s, background .15s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--ink); color:#fff; border-color:var(--ink)}
+.chip .dot{width:7px; height:7px; border-radius:50%; display:inline-block}
+.chip.on .dot{box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.chip.cat.on{background:var(--c-soft); color:var(--c); border-color:color-mix(in srgb, var(--c) 26%, transparent); font-weight:600}
+@supports not (color: color-mix(in srgb, red 10%, transparent)){.chip.cat.on{border-color:var(--line)}}
+.field-row{display:flex; gap:10px; margin-top:10px}
+.field{flex:1; min-width:0; display:flex; align-items:center; gap:8px; background:var(--card-2); border:1px solid var(--line); border-radius:var(--radius-sm); padding:0 12px; height:46px}
+.field .fico{font-size:15px; opacity:.65}
+.field input{flex:1; min-width:0; border:none; outline:none; background:transparent; font-size:15px; height:100%}
+.field input::placeholder{color:var(--ink-3)}
+.time-btn{display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 11px; border-radius:11px; background:var(--card-2); border:1px solid var(--line); font-size:13px; color:var(--ink-2); margin-top:12px}
+.time-btn b{color:var(--ink); font-weight:600}
+.time-edit{display:none; gap:8px; margin-top:10px}
+.time-edit.show{display:flex}
+.time-edit input{flex:1; border:1px solid var(--line); background:var(--card-2); border-radius:11px; height:42px; padding:0 10px; font-size:14px; color:var(--ink-2); outline:none; -webkit-appearance:none; appearance:none}
+.submit-row{display:flex; gap:10px; margin-top:14px; align-items:center}
+.btn-primary{flex:1; height:50px; border-radius:15px; background:linear-gradient(150deg,#16b07b,#0a7d56); color:#fff; font-size:16px; font-weight:650; letter-spacing:.5px; box-shadow:0 8px 20px rgba(14,159,110,.28); transition:transform .12s, box-shadow .12s}
+.btn-primary:active{transform:scale(.985); box-shadow:0 4px 12px rgba(14,159,110,.25)}
+.btn-primary:disabled{opacity:.5; box-shadow:none}
+.btn-ghost{height:50px; padding:0 16px; border-radius:15px; background:var(--card-2); border:1px solid var(--line); color:var(--ink-2); font-size:14px; font-weight:550}
+.btn-ghost:active{background:var(--line)}
+.quick-note{display:flex; gap:7px; overflow-x:auto; padding-top:9px; scrollbar-width:none}
+.quick-note::-webkit-scrollbar{display:none}
+.qn{flex:0 0 auto; font-size:12.5px; padding:5px 10px; border-radius:8px; background:transparent; border:1px dashed var(--line); color:var(--ink-3)}
+.qn:active{background:var(--card-2)}
+
+/* ---------- record list ---------- */
+.day-head{display:flex; align-items:baseline; justify-content:space-between; padding:20px 4px 8px; font-size:13px; color:var(--ink-3)}
+.day-head .dh-l{display:flex; align-items:baseline; gap:8px}
+.day-head .dh-date{font-size:14px; font-weight:650; color:var(--ink)}
+.day-head .dh-wee{font-size:12px; color:var(--ink-3)}
+.day-head .dh-sum{font-size:13px; color:var(--ink-2); font-weight:600}
+.day-card{padding:2px 16px; margin-bottom:6px}
+.rec{display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--line); cursor:pointer}
+.rec:last-child{border-bottom:none}
+.rec:active{opacity:.65}
+.rec-ico{width:42px; height:42px; border-radius:14px; display:grid; place-items:center; font-size:20px; flex:0 0 auto}
+.rec-main{flex:1; min-width:0}
+.rec-title{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rec-title .cat-name{font-weight:500; color:var(--ink-2); margin-left:2px}
+.rec-sub{font-size:12px; color:var(--ink-3); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rec-sub .shop{color:var(--ink-2)}
+.rec-right{text-align:right; flex:0 0 auto}
+.rec-amt{font-size:16px; font-weight:650; letter-spacing:-.2px}
+.rec-time{font-size:11px; color:var(--ink-3); margin-top:1px}
+.empty{padding:44px 20px; text-align:center; color:var(--ink-3); font-size:14px}
+.empty .em-ico{font-size:34px; margin-bottom:10px; opacity:.8}
+.empty .em-t{color:var(--ink-2); font-weight:600; margin-bottom:4px; font-size:15px}
+.month-total{font-size:12px; color:var(--ink-3); font-weight:400}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex; align-items:center; gap:10px; margin-top:6px}
+.seg{display:flex; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:3px; gap:2px; flex:1}
+.seg button{flex:1; height:34px; border-radius:10px; font-size:13px; color:var(--ink-2); white-space:nowrap}
+.seg button.on{background:var(--ink); color:#fff; font-weight:600; box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.month-nav{display:flex; align-items:center; justify-content:center; gap:18px; padding:10px 0 4px}
+.month-nav .mn-title{font-size:17px; font-weight:700; letter-spacing:.2px; min-width:130px; text-align:center}
+.month-nav button{width:36px; height:36px; border-radius:12px; background:var(--card); border:1px solid var(--line); display:grid; place-items:center; color:var(--ink-2); font-size:16px}
+.search-box{display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:13px; height:42px; padding:0 12px; margin-top:10px}
+.search-box input{flex:1; min-width:0; border:none; outline:none; background:transparent; font-size:14px}
+.search-box .sico{color:var(--ink-3); display:flex; align-items:center}
+
+/* ---------- stats ---------- */
+.stat-total{padding:20px 20px 16px; margin-top:12px}
+.stat-label{font-size:13px; color:var(--ink-3); display:flex; justify-content:space-between; align-items:center}
+.stat-big{font-size:40px; font-weight:750; letter-spacing:-1.5px; margin:4px 0 2px; display:flex; align-items:baseline; gap:4px}
+.stat-big .cur{font-size:20px; color:var(--ink-2); font-weight:600; letter-spacing:0}
+.stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px}
+.stat-cell{background:var(--card-2); border:1px solid var(--line); border-radius:13px; padding:9px 10px}
+.stat-cell .sc-v{font-size:16px; font-weight:700; letter-spacing:-.3px}
+.stat-cell .sc-k{font-size:11px; color:var(--ink-3); margin-top:1px}
+.panel{padding:16px 16px 12px; margin-top:12px}
+.panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+.panel-title{font-size:14px; font-weight:650}
+.panel-sub{font-size:12px; color:var(--ink-3)}
+.chart-box{position:relative; width:100%}
+.chart-box svg{display:block; width:100%; overflow:visible}
+.chart-tip{position:absolute; z-index:5; background:var(--ink); color:#fff; font-size:11.5px; padding:5px 8px; border-radius:8px; pointer-events:none; white-space:nowrap; transform:translate(-50%,-115%); opacity:0; transition:opacity .12s; box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.chart-tip.show{opacity:1}
+.cat-row{display:flex; align-items:center; gap:10px; padding:9px 0}
+.cat-row .cr-dot{width:9px; height:9px; border-radius:3px; flex:0 0 auto}
+.cat-row .cr-name{width:74px; flex:0 0 auto; font-size:13.5px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cat-row .cr-bar{flex:1; height:7px; border-radius:99px; background:var(--card-2); overflow:hidden}
+.cat-row .cr-fill{display:block; height:100%; border-radius:99px; transition:width .35s ease}
+.cat-row .cr-amt{width:74px; text-align:right; font-size:13.5px; font-weight:600; font-variant-numeric:tabular-nums}
+.cat-row .cr-pct{width:38px; text-align:right; font-size:11.5px; color:var(--ink-3)}
+.donut-wrap{display:flex; align-items:center; gap:8px}
+.donut-wrap .chart-box{flex:0 0 132px; width:132px}
+.donut-center{}
+.rank-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line)}
+.rank-row:last-child{border-bottom:none}
+.rank-no{width:20px; font-size:12px; color:var(--ink-3); font-weight:700; text-align:center}
+.rank-main{flex:1; min-width:0}
+.rank-name{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rank-sub{font-size:11.5px; color:var(--ink-3); margin-top:1px}
+.rank-amt{font-size:14px; font-weight:650; text-align:right}
+.rank-amt small{display:block; font-size:11px; color:var(--ink-3); font-weight:400}
+
+/* ---------- settings ---------- */
+.set-group{margin-top:16px}
+.set-group .card{padding:4px 16px}
+.set-row{display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); width:100%; text-align:left}
+.set-row:last-child{border-bottom:none}
+.set-ico{width:34px; height:34px; border-radius:10px; background:var(--card-2); display:grid; place-items:center; font-size:16px; flex:0 0 auto}
+.set-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.set-title{font-size:14.5px; font-weight:550; display:block}
+.set-sub{font-size:12px; color:var(--ink-3); display:block; line-height:1.4}
+.set-arrow{color:var(--ink-3); font-size:16px}
+.set-value{font-size:13px; color:var(--ink-3); margin-right:2px}
+.danger{color:var(--danger)!important}
+.ver{text-align:center; color:var(--ink-3); font-size:12px; padding:24px 0 8px; line-height:1.8}
+
+/* ---------- tabbar ---------- */
+.tabbar{position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; justify-content:center; pointer-events:none}
+.tabbar-inner{pointer-events:auto; width:100%; max-width:520px; display:grid; grid-template-columns:repeat(4,1fr); background:var(--tabbar-bg); -webkit-backdrop-filter:saturate(180%) blur(18px); backdrop-filter:saturate(180%) blur(18px); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -6px 24px rgba(18,40,28,.05)}
+.tab-btn{height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--ink-3); font-size:10.5px; font-weight:500; position:relative; transition:color .15s}
+.tab-btn .tb-ico{display:flex; align-items:center; justify-content:center; opacity:.5; transition:all .18s}
+.tab-btn.on{color:var(--accent)}
+.tab-btn.on .tb-ico{opacity:1; transform:translateY(-1px)}
+.tab-btn.on::after{content:""; position:absolute; top:6px; width:22px; height:3px; border-radius:99px; background:var(--accent); opacity:.9}
+@media (min-width:560px){
+  .tabbar-inner{border-radius:20px 20px 0 0; border-left:1px solid var(--line); border-right:1px solid var(--line)}
+}
+
+/* ---------- sheet ---------- */
+.mask{position:fixed; inset:0; background:rgba(8,18,13,.42); z-index:80; opacity:0; transition:opacity .22s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
+.mask.show{opacity:1}
+.sheet{position:fixed; left:0; right:0; bottom:0; z-index:90; max-width:520px; margin:0 auto; background:var(--card); border-radius:24px 24px 0 0; padding:8px 20px calc(18px + env(safe-area-inset-bottom)); transform:translateY(102%); transition:transform .3s cubic-bezier(.2,.8,.2,1); max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch; box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+.sheet.show{transform:none}
+.sheet-grab{width:36px; height:4px; border-radius:99px; background:var(--line); margin:6px auto 14px}
+.sheet-title{font-size:17px; font-weight:700; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px}
+.sheet-title .st-close{width:32px; height:32px; border-radius:10px; background:var(--card-2); color:var(--ink-2); display:grid; place-items:center; font-size:15px}
+.sheet-actions{display:flex; gap:10px; margin-top:16px}
+.btn-danger-ghost{height:50px; padding:0 18px; border-radius:15px; background:var(--danger-soft); color:var(--danger); font-size:14.5px; font-weight:600}
+.form-label{font-size:12.5px; color:var(--ink-3); margin:14px 2px 7px}
+.color-row{display:flex; gap:9px; flex-wrap:wrap; padding:2px 0}
+.color-dot{width:30px; height:30px; border-radius:50%; border:2px solid transparent; position:relative}
+.color-dot.on{border-color:var(--ink); box-shadow:0 0 0 2px var(--card) inset}
+.emoji-grid{display:grid; grid-template-columns:repeat(8,1fr); gap:6px}
+.emoji-cell{height:38px; border-radius:10px; background:var(--card-2); display:grid; place-items:center; font-size:18px; border:1px solid transparent}
+.emoji-cell.on{border-color:var(--accent); background:var(--accent-soft)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translate(-50%,14px); background:rgba(20,32,26,.94); color:#fff; font-size:13.5px; padding:10px 16px; border-radius:12px; z-index:120; opacity:0; pointer-events:none; transition:all .22s; max-width:86vw; text-align:center}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* ---------- AI ---------- */
+body.ai-mode .tabbar{display:none}
+body.ai-mode #btnAi{display:none}
+body.ai-mode #view-ai{padding-bottom:10px}
+.ai-top{display:flex;align-items:center;justify-content:space-between;padding:2px 0 8px}
+.ai-back{font-size:14px;color:var(--accent);padding:6px 4px;font-weight:550}
+.ai-title{font-size:15px;font-weight:700}
+.ai-view{padding-bottom:96px}
+.ai-msg{display:flex; gap:9px; margin:14px 0; align-items:flex-start}
+.ai-msg .ai-avatar{width:30px; height:30px; border-radius:10px; background:linear-gradient(145deg,#18b57e,#0a7d56); display:grid; place-items:center; font-size:15px; flex:0 0 auto; color:#fff}
+.ai-bubble{background:var(--card); border:1px solid var(--line); border-radius:4px 16px 16px 16px; padding:11px 14px; font-size:14.5px; line-height:1.6; max-width:85%; white-space:pre-wrap; word-break:break-word}
+.ai-msg.user{justify-content:flex-end}
+.ai-msg.user .ai-bubble{background:var(--accent); color:#fff; border:none; border-radius:16px 4px 16px 16px; max-width:82%}
+.ai-inputbar{position:fixed; left:0; right:0; bottom:0; z-index:70; background:var(--tabbar-bg); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.ai-inputbar .inner{max-width:520px; margin:0 auto; display:flex; gap:9px; align-items:flex-end}
+.ai-inputbar textarea{flex:1; min-height:42px; max-height:110px; border-radius:14px; border:1px solid var(--line); background:var(--card); padding:10px 13px; font-size:15px; resize:none; outline:none; line-height:1.45}
+.ai-send{width:42px; height:42px; border-radius:13px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:17px; flex:0 0 auto}
+.ai-send:disabled{opacity:.5}
+.ai-hint{padding:30px 10px; text-align:center; color:var(--ink-3); font-size:13.5px; line-height:1.8}
+.ai-hint .big{font-size:30px; margin-bottom:10px}
+.sugg{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px}
+.sugg button{font-size:13px; padding:8px 12px; border-radius:10px; background:var(--card); border:1px solid var(--line); color:var(--ink-2)}
+
+/* misc */
+.hint{font-size:12px; color:var(--ink-3); line-height:1.6; padding:8px 2px}
+.spin{display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.switch{width:44px; height:26px; border-radius:99px; background:var(--line); position:relative; transition:background .2s; flex:0 0 auto}
+.switch::after{content:""; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--accent)}
+.switch.on::after{transform:translateX(18px)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="logo">¥</span><span>日日账</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnAi" title="AI 助手" aria-label="AI 助手">✨</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ========== 首页：记一笔 ========== -->
+  <section class="view active" id="view-home">
+    <div class="wrap">
+      <div class="card hero">
+        <div class="hero-top"><span id="heroDate">今天</span><span class="hero-month" id="heroMonth"></span></div>
+        <div class="hero-amount num"><span class="cur">¥</span><span id="heroToday">0</span></div>
+        <div class="hero-sub" id="heroSub"></div>
+        <div class="hero-badges" id="heroBadges"></div>
+      </div>
+
+      <div class="card form-card">
+        <div class="amount-row">
+          <span class="cur">¥</span>
+          <input class="amount-input num" id="inpAmount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        </div>
+        <div class="chips" id="catChips"></div>
+        <div class="field-row">
+          <label class="field"><span class="fico">📝</span><input id="inpNote" type="text" placeholder="吃了啥 / 买了啥（选填）" maxlength="40" autocomplete="off"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span class="fico">🏪</span><input id="inpShop" type="text" placeholder="店铺 / 商家（选填）" maxlength="30" autocomplete="off"></label>
+        </div>
+        <div class="quick-note" id="quickNotes"></div>
+        <button class="time-btn" id="btnTime"><span>🕐</span><b id="timeLabel">今天 现在</b><span style="opacity:.6">▾</span></button>
+        <div class="time-edit" id="timeEdit">
+          <input type="date" id="inpDate">
+          <input type="time" id="inpTime">
+        </div>
+        <div class="submit-row">
+          <button class="btn-primary" id="btnSave">记下这笔</button>
+        </div>
+      </div>
+
+      <div class="section-title"><span>今天</span><button class="link" id="linkToList">看全部 ›</button></div>
+      <div id="todayList"></div>
+    </div>
+  </section>
+
+  <!-- ========== 明细 ========== -->
+  <section class="view" id="view-list">
+    <div class="wrap">
+      <div class="month-nav">
+        <button id="btnPrevMonth" aria-label="上个月"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="mn-title" id="mnTitle">2026年12月</div>
+        <button id="btnNextMonth" aria-label="下个月"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div class="search-box"><span class="sico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span><input id="inpSearch" type="search" placeholder="搜备注、店铺、金额" autocomplete="off"></div>
+      <div class="chips" id="listCatChips"></div>
+      <div id="listBody"></div>
+    </div>
+  </section>
+
+  <!-- ========== 统计 ========== -->
+  <section class="view" id="view-stats">
+    <div class="wrap">
+      <div class="toolbar">
+        <div class="seg" id="rangeSeg">
+          <button data-v="week">本周</button>
+          <button data-v="month" class="on">本月</button>
+          <button data-v="half">近半年</button>
+          <button data-v="year">今年</button>
+          <button data-v="custom">自定义</button>
+        </div>
+      </div>
+      <div class="chips" id="statCatChips"></div>
+      <div id="statBody"></div>
+    </div>
+  </section>
+
+  <!-- ========== 我的 ========== -->
+  <section class="view" id="view-settings">
+    <div class="wrap" id="settingsBody"></div>
+  </section>
+
+  <!-- ========== AI 助手 ========== -->
+  <section class="view" id="view-ai">
+    <div class="wrap">
+      <div class="ai-top">
+        <button id="aiBack" class="ai-back">‹ 返回</button>
+        <span class="ai-title">✨ AI 助手</span>
+        <button id="aiCfgBtn" class="ai-back" style="text-align:right">设置</button>
+      </div>
+      <div class="ai-view" id="aiBody"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab-btn on" data-tab="home">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.6 3.4a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.6-12.6z"/></svg></span>
+      <span>记一笔</span>
+    </button>
+    <button class="tab-btn" data-tab="list">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.2" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg></span>
+      <span>明细</span>
+    </button>
+    <button class="tab-btn" data-tab="stats">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18"/><path d="M6.5 21v-7.5"/><path d="M12 21V4.5"/><path d="M17.5 21v-10"/></svg></span>
+      <span>统计</span>
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.7-3.4 3.6-5.4 7.2-5.4s6.5 2 7.2 5.4"/></svg></span>
+      <span>我的</span>
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   日日账 · 每日消费记录
+   单文件离线应用：IndexedDB 主存储 + localStorage 镜像备份
+   ========================================================= */
+'use strict';
+
+/* ---------- 基础工具 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const D = {
+  toStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); },
+  fromStr(s) { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); },
+  today() { return D.toStr(new Date()); },
+  addDays(s, n) { const d = D.fromStr(s); d.setDate(d.getDate() + n); return D.toStr(d); },
+  diffDays(a, b) { return Math.round((D.fromStr(b) - D.fromStr(a)) / 86400000); },
+  weekStart(s) { const d = D.fromStr(s); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return D.toStr(d); },
+  weekEnd(s) { return D.addDays(D.weekStart(s), 6); },
+  monthStart(s) { return s.slice(0, 7) + '-01'; },
+  monthEnd(s) { const d = D.fromStr(s); d.setMonth(d.getMonth() + 1, 0); return D.toStr(d); },
+  addMonths(s, n) { const d = D.fromStr(s.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); return D.toStr(d); },
+  monthLabel(s) { const d = D.fromStr(s); return d.getFullYear() + '年' + (d.getMonth() + 1) + '月'; },
+  dayLabel(s) { const d = D.fromStr(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; },
+  weekName(s) { return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][D.fromStr(s).getDay()]; },
+  nowHM() { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); },
+  daysInRange(a, b) { const out = []; let s = a; let guard = 0; while (s <= b && guard++ < 3000) { out.push(s); s = D.addDays(s, 1); } return out; }
+};
+
+/* 金额格式化：13.68 -> 13.68 | 32.40 -> 32.4 | 30 -> 30 */
+function money(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  if (Number.isInteger(v)) return String(v);
+  return v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+}
+function money2(n) { const v = Math.round((Number(n) || 0) * 100) / 100; return v.toFixed(2); }
+const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time) || (a.created || 0) - (b.created || 0);
+function normTime(t) {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? pad(Math.min(23, Number(m[1]) || 0)) + ':' + m[2] : (t || '00:00');
+}
+
+/* ---------- 默认分类 ---------- */
+const DEFAULT_CATS = [
+  { id: 'lunch', name: '午餐', emoji: '🍚', color: '#f59e0b' },
+  { id: 'dinner', name: '晚餐', emoji: '🍜', color: '#6366f1' },
+  { id: 'breakfast', name: '早餐', emoji: '🥣', color: '#10b981' },
+  { id: 'snack', name: '零食饮品', emoji: '🧋', color: '#ec4899' },
+  { id: 'daily', name: '生活用品', emoji: '🧻', color: '#06b6d4' },
+  { id: 'transport', name: '交通', emoji: '🚌', color: '#8b5cf6' },
+  { id: 'fun', name: '娱乐', emoji: '🎮', color: '#f43f5e' },
+  { id: 'other', name: '其他', emoji: '📦', color: '#94a3b8' }
+];
+const CAT_COLORS = ['#f59e0b', '#6366f1', '#10b981', '#ec4899', '#06b6d4', '#8b5cf6', '#f43f5e', '#94a3b8', '#eab308', '#14b8a6', '#f97316', '#8b5cf6'];
+const CAT_EMOJIS = ['🍚', '🍜', '🥣', '🧋', '🧻', '🚌', '🎮', '📦', '🍱', '🍔', '🍗', '☕', '🍎', '🛒', '👕', '💊', '🎬', '🎁', '📱', '✈️', '🏠', '💡', '🐱', '💰'];
+
+/* ---------- 存储层：IndexedDB + localStorage 镜像 ---------- */
+const LS_KEY_REC = 'ririzhang.records.v1';
+const LS_KEY_CAT = 'ririzhang.categories.v1';
+const LS_KEY_SET = 'ririzhang.settings.v1';
+
+const Store = {
+  mode: 'idb',
+  db: null,
+  records: [],
+  categories: [],
+  settings: { backupAt: 0, ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', key: '', model: 'gpt-4o-mini' }, lastCat: '', onboarded: false },
+
+  async openDB() {
+    if (!('indexedDB' in window)) { this.mode = 'ls'; return; }
+    try {
+      this.db = await new Promise((resolve, reject) => {
+        let settled = false;
+        const req = indexedDB.open('ririzhang', 1);
+        const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('idb timeout')); } }, 2500);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('records')) {
+            const st = db.createObjectStore('records', { keyPath: 'id' });
+            st.createIndex('date', 'date', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'k' });
+        };
+        req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+        req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+      });
+      this.mode = 'idb';
+    } catch (e) {
+      console.warn('IndexedDB 不可用，改用 localStorage：', e && e.message);
+      this.mode = 'ls';
+    }
+  },
+
+  idbAll(store) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = this.db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      } catch (e) { reject(e); }
+    });
+  },
+  idbPut(store, val) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = this.db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(val);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      } catch (e) { reject(e); }
+    });
+  },
+  idbDel(store, key) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = this.db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      } catch (e) { reject(e); }
+    });
+  },
+  idbClear(store) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = this.db.transaction(store, 'readwrite');
+        tx.objectStore(store).clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      } catch (e) { reject(e); }
+    });
+  },
+
+  lsRead(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  },
+  lsWrite(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn('localStorage 写入失败', e); }
+  },
+
+  async init() {
+    await this.openDB();
+    let recs = [], cats = [], sets = null;
+    if (this.mode === 'idb') {
+      try { recs = await this.idbAll('records'); } catch (e) { console.warn(e); }
+      try {
+        const kv = await this.idbAll('kv');
+        const m = {}; kv.forEach(x => { m[x.k] = x.v; });
+        cats = m.categories || null; sets = m.settings || null;
+      } catch (e) { console.warn(e); }
+    }
+    const lsRecs = this.lsRead(LS_KEY_REC, []);
+    const lsCats = this.lsRead(LS_KEY_CAT, null);
+    const lsSets = this.lsRead(LS_KEY_SET, null);
+    // 镜像兜底：DB 空而镜像有数据
+    if ((!recs || !recs.length) && Array.isArray(lsRecs) && lsRecs.length) recs = lsRecs;
+    if (!cats && lsCats) cats = lsCats;
+    if (!sets && lsSets) sets = lsSets;
+
+    this.records = (recs || []).filter(r => r && r.date && typeof r.amount !== 'undefined').map(r => ({
+      id: r.id || uid(), date: r.date, time: r.time || '00:00',
+      amount: Number(r.amount) || 0, cat: r.cat || 'other',
+      note: r.note || '', shop: r.shop || '', created: r.created || Date.now(), updated: r.updated || 0
+    }));
+    this.categories = (cats && cats.length) ? cats : DEFAULT_CATS.slice();
+    if (sets && typeof sets === 'object') this.settings = Object.assign({}, this.settings, sets, { ai: Object.assign({}, this.settings.ai, sets.ai || {}) });
+
+    // 首次迁移写回
+    if (!recs.length && lsRecs.length) await this.flushRecords();
+    if (!cats) await this.flushCats();
+    if (!sets) await this.flushSettings();
+  },
+
+  async flushRecords() {
+    const data = this.records;
+    this.lsWrite(LS_KEY_REC, data);
+    if (this.mode === 'idb' && this.db) {
+      try {
+        await this.idbClear('records');
+        const tx = this.db.transaction('records', 'readwrite');
+        const st = tx.objectStore('records');
+        data.forEach(r => st.put(r));
+        await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      } catch (e) { console.warn('IDB 整表写入失败', e); }
+    }
+  },
+  async putRecord(rec) {
+    const i = this.records.findIndex(r => r.id === rec.id);
+    if (i >= 0) this.records[i] = rec; else this.records.push(rec);
+    this.lsWrite(LS_KEY_REC, this.records);
+    if (this.mode === 'idb' && this.db) { try { await this.idbPut('records', rec); } catch (e) { console.warn(e); } }
+  },
+  async delRecord(id) {
+    this.records = this.records.filter(r => r.id !== id);
+    this.lsWrite(LS_KEY_REC, this.records);
+    if (this.mode === 'idb' && this.db) { try { await this.idbDel('records', id); } catch (e) { console.warn(e); } }
+  },
+  async flushCats() {
+    this.lsWrite(LS_KEY_CAT, this.categories);
+    if (this.mode === 'idb' && this.db) { try { await this.idbPut('kv', { k: 'categories', v: this.categories }); } catch (e) { console.warn(e); } }
+  },
+  async flushSettings() {
+    this.lsWrite(LS_KEY_SET, this.settings);
+    if (this.mode === 'idb' && this.db) { try { await this.idbPut('kv', { k: 'settings', v: this.settings }); } catch (e) { console.warn(e); } }
+  },
+  cat(id) { return this.categories.find(c => c.id === id) || { id: 'other', name: '其他', emoji: '📦', color: '#94a3b8' }; }
+};
+
+/* ---------- 全局状态 ---------- */
+const state = {
+  tab: 'home',
+  form: { amount: '', cat: 'lunch', note: '', shop: '', date: D.today(), time: '', dateMode: 'today', touchedTime: false },
+  detailMonth: D.today().slice(0, 7),
+  detailCat: 'all',
+  detailScope: 'all',
+  detailQuery: '',
+  range: 'month',
+  customStart: D.monthStart(D.today()),
+  customEnd: D.today(),
+  statCat: 'all',
+  editingId: null,
+  aiMessages: []
+};
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg, ms = 2000) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ---------- 分类小工具 ---------- */
+function catChipHTML(c, on) {
+  const color = c.color || '#94a3b8';
+  return `<button class="chip cat ${on ? 'on' : ''}" data-cat="${esc(c.id)}" style="--c:${color};--c-soft:${hexA(color, .13)}">
+    <span class="dot" style="background:${color}"></span>${esc(c.name)}</button>`;
+}
+function hexA(hex, a) {
+  const h = String(hex).replace('#', '');
+  const f = h.length === 3 ? h.split('').map(x => x + x).join('') : h;
+  const n = parseInt(f, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function catIconStyle(c) {
+  return `background:${hexA(c.color || '#94a3b8', .14)}`;
+}
+
+/* ---------- 首页表单 ---------- */
+function guessCat() {
+  const h = new Date().getHours();
+  if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 16 && h < 21) return 'dinner';
+  return Store.settings.lastCat || 'snack';
+}
+
+function renderCatChips() {
+  const box = $('#catChips');
+  const order = ['lunch', 'dinner', 'breakfast', 'snack', 'daily', 'other'];
+  const cats = [];
+  order.forEach(id => { const c = Store.categories.find(x => x.id === id); if (c) cats.push(c); });
+  Store.categories.forEach(c => { if (!order.includes(c.id)) cats.push(c); });
+  if (!Store.categories.some(c => c.id === state.form.cat)) state.form.cat = (cats[0] && cats[0].id) || 'other';
+  box.innerHTML = cats.map(c => catChipHTML(c, c.id === state.form.cat)).join('');
+  $$('.chip[data-cat]', box).forEach(b => b.addEventListener('click', () => {
+    state.form.cat = b.dataset.cat;
+    renderCatChips();
+    $('#inpAmount').focus();
+  }));
+}
+
+function renderQuickNotes() {
+  const box = $('#quickNotes');
+  const seen = new Map();
+  Store.records.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).forEach(r => {
+    const key = r.note && r.note.trim();
+    if (key && !seen.has(key)) seen.set(key, r);
+  });
+  const items = Array.from(seen.keys()).slice(0, 8);
+  if (!items.length) { box.innerHTML = ''; return; }
+  box.innerHTML = items.map(n => `<button class="qn" data-note="${esc(n)}">${esc(n)}</button>`).join('');
+  $$('.qn', box).forEach(b => b.addEventListener('click', () => {
+    $('#inpNote').value = b.dataset.note;
+    $('#inpAmount').focus();
+  }));
+}
+
+function syncTimeLabel() {
+  const f = state.form;
+  const now = new Date();
+  const hm = f.time || D.nowHM();
+  if (f.dateMode === 'today' && f.date === D.today()) {
+    $('#timeLabel').textContent = '今天 ' + hm;
+  } else if (f.date === D.addDays(D.today(), -1)) {
+    $('#timeLabel').textContent = '昨天 ' + hm;
+  } else {
+    $('#timeLabel').textContent = D.dayLabel(f.date) + ' ' + D.weekName(f.date) + ' ' + hm;
+  }
+}
+
+function resetForm(keepCat) {
+  state.form.amount = '';
+  state.form.note = '';
+  state.form.shop = '';
+  state.form.date = D.today();
+  state.form.time = D.nowHM();
+  state.form.dateMode = 'today';
+  state.form.touchedTime = false;
+  if (!keepCat) state.form.cat = guessCat();
+  $('#inpAmount').value = '';
+  $('#inpNote').value = '';
+  $('#inpShop').value = '';
+  $('#inpDate').value = state.form.date;
+  $('#inpTime').value = state.form.time;
+  $('#timeEdit').classList.remove('show');
+  syncTimeLabel();
+  renderCatChips();
+}
+
+function renderHero() {
+  const today = D.today();
+  const recs = Store.records;
+  const todayRecs = recs.filter(r => r.date === today);
+  const todaySum = todayRecs.reduce((s, r) => s + r.amount, 0);
+  const mStart = D.monthStart(today), mEnd = D.monthEnd(today);
+  const monthSum = recs.filter(r => r.date >= mStart && r.date <= mEnd).reduce((s, r) => s + r.amount, 0);
+  const ySum = recs.filter(r => r.date === D.addDays(today, -1)).reduce((s, r) => s + r.amount, 0);
+  const now = new Date();
+  $('#heroDate').textContent = D.dayLabel(today) + ' · ' + D.weekName(today);
+  $('#heroMonth').textContent = '本月 ¥' + money(monthSum);
+  $('#heroToday').textContent = money(todaySum);
+  const parts = [];
+  parts.push('今日 <b>' + todayRecs.length + '</b> 笔');
+  if (ySum > 0) {
+    const diff = todaySum - ySum;
+    if (diff === 0) parts.push('和昨天持平');
+    else if (diff > 0) parts.push('比昨天多 <b>¥' + money(Math.abs(diff)) + '</b>');
+    else parts.push('比昨天少 <b>¥' + money(Math.abs(diff)) + '</b>');
+  }
+  $('#heroSub').innerHTML = parts.join(' · ');
+
+  const days = new Set(recs.map(r => r.date)).size;
+  const total = recs.reduce((s, r) => s + r.amount, 0);
+  $('#heroBadges').innerHTML = `
+    <span class="badge">累计 <b>¥${money(total)}</b></span>
+    <span class="badge">记录 <b>${days}</b> 天</span>
+    <span class="badge">共 <b>${recs.length}</b> 笔</span>`;
+}
+
+function recItemHTML(r) {
+  const c = Store.cat(r.cat);
+  const title = r.note && r.note.trim() ? esc(r.note) : esc(c.name);
+  const catTxt = r.note && r.note.trim() ? `<span class="cat-name">· ${esc(c.name)}</span>` : '';
+  const sub = [];
+  if (r.shop) sub.push('<span class="shop">🏪 ' + esc(r.shop) + '</span>');
+  if (!r.note && !r.shop) sub.push('未填备注');
+  return `<div class="rec" data-id="${esc(r.id)}">
+    <div class="rec-ico" style="${catIconStyle(c)}">${esc(c.emoji)}</div>
+    <div class="rec-main">
+      <div class="rec-title">${title}${catTxt}</div>
+      <div class="rec-sub">${sub.join(' ')}</div>
+    </div>
+    <div class="rec-right">
+      <div class="rec-amt num">¥${money(r.amount)}</div>
+      <div class="rec-time num">${esc(normTime(r.time))}</div>
+    </div>
+  </div>`;
+}
+
+function bindRecClicks(root) {
+  $$('.rec', root).forEach(el => {
+    el.addEventListener('click', () => openEditSheet(el.dataset.id));
+  });
+}
+
+function renderTodayList() {
+  const box = $('#todayList');
+  const today = D.today();
+  const recs = Store.records.filter(r => r.date === today).sort(byTime);
+  if (!recs.length) {
+    box.innerHTML = `<div class="card empty"><div class="em-ico">🌤</div><div class="em-t">今天还没记</div>吃了什么、买了什么，记一笔吧</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="card day-card">${recs.map(recItemHTML).join('')}</div>`;
+  bindRecClicks(box);
+}
+
+/* ---------- 保存 ---------- */
+async function saveEntry() {
+  const amtRaw = ($('#inpAmount').value || '').trim().replace(/[^\d.]/g, '');
+  const amt = parseFloat(amtRaw);
+  if (!isFinite(amt) || amt <= 0) { toast('先填一个金额吧'); $('#inpAmount').focus(); return; }
+  if (amt > 999999) { toast('金额也太大了'); return; }
+  const note = ($('#inpNote').value || '').trim();
+  let shop = ($('#inpShop').value || '').trim();
+  // 如果备注填的是店名且没填店铺，智能补一下（仅当备注命中历史店铺）
+  const knownShops = Array.from(new Set(Store.records.map(r => r.shop).filter(Boolean)));
+  if (!shop && note && knownShops.includes(note)) shop = note;
+  const date = state.form.dateMode === 'today' ? D.today() : ($('#inpDate').value || state.form.date || D.today());
+  const time = state.form.touchedTime ? ($('#inpTime').value || D.nowHM()) : D.nowHM();
+  const rec = {
+    id: uid(), date, time, amount: Math.round(amt * 100) / 100,
+    cat: state.form.cat, note, shop, created: Date.now(), updated: Date.now()
+  };
+  await Store.putRecord(rec);
+  Store.settings.lastCat = rec.cat;
+  Store.flushSettings();
+  const btn = $('#btnSave');
+  btn.textContent = '已记录 ✓';
+  btn.disabled = true;
+  resetForm(true);
+  renderHero();
+  renderTodayList();
+  renderQuickNotes();
+  setTimeout(() => { btn.textContent = '记下这笔'; btn.disabled = false; }, 700);
+  if (date !== D.today()) toast('已记到 ' + D.dayLabel(date));
+}
+
+/* ---------- 明细页 ---------- */
+function monthRecords(ym) {
+  return Store.records.filter(r => r.date.slice(0, 7) === ym).sort(byTime);
+}
+
+function renderListCatChips() {
+  const box = $('#listCatChips');
+  const cats = [{ id: 'all', name: '全部分类', emoji: '', color: '#94a3b8' }].concat(Store.categories);
+  box.innerHTML = cats.map(c => c.id === 'all'
+    ? `<button class="chip ${state.detailCat === 'all' ? 'on' : ''}" data-lcat="all">全部</button>`
+    : `<button class="chip cat ${state.detailCat === c.id ? 'on' : ''}" data-lcat="${esc(c.id)}" style="--c:${c.color};--c-soft:${hexA(c.color, .13)}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`
+  ).join('');
+  $$('[data-lcat]', box).forEach(b => b.addEventListener('click', () => {
+    state.detailCat = b.dataset.lcat;
+    renderListCatChips();
+    renderListBody();
+  }));
+}
+
+function renderListBody() {
+  const ym = state.detailMonth;
+  $('#mnTitle').textContent = D.monthLabel(ym + '-01');
+  let recs = monthRecords(ym);
+  if (state.detailCat !== 'all') recs = recs.filter(r => r.cat === state.detailCat);
+  const q = state.detailQuery.trim().toLowerCase();
+  if (q) {
+    recs = recs.filter(r =>
+      String(r.note || '').toLowerCase().includes(q) ||
+      String(r.shop || '').toLowerCase().includes(q) ||
+      String(r.amount).includes(q) ||
+      Store.cat(r.cat).name.includes(q)
+    );
+  }
+  const total = recs.reduce((s, r) => s + r.amount, 0);
+  const box = $('#listBody');
+  if (!recs.length) {
+    box.innerHTML = `<div class="card empty" style="margin-top:14px"><div class="em-ico">🗂</div><div class="em-t">这个月还没有记录</div>${q ? '换个关键词试试' : '回到「记一笔」开始记录'}</div>`;
+    return;
+  }
+  const groups = {};
+  recs.forEach(r => { (groups[r.date] = groups[r.date] || []).push(r); });
+  const dates = Object.keys(groups).sort().reverse();
+  let html = `<div class="section-title" style="margin-top:14px"><span>共 ${recs.length} 笔</span><span class="month-total">月合计 <b style="color:var(--ink);font-weight:650">¥${money(total)}</b></span></div>`;
+  dates.forEach(d => {
+    const rs = groups[d];
+    const sum = rs.reduce((s, r) => s + r.amount, 0);
+    const isToday = d === D.today();
+    html += `<div class="day-head"><div class="dh-l"><span class="dh-date">${D.dayLabel(d)}</span><span class="dh-wee">${isToday ? '今天' : D.weekName(d)}</span></div><span class="dh-sum num">¥${money(sum)}</span></div>`;
+    html += `<div class="card day-card">${rs.map(recItemHTML).join('')}</div>`;
+  });
+  box.innerHTML = html;
+  bindRecClicks(box);
+}
+
+/* ---------- 编辑 / 删除弹层 ---------- */
+let sheetEl = null, maskEl = null;
+function ensureSheet() {
+  if (sheetEl) return;
+  maskEl = document.createElement('div');
+  maskEl.className = 'mask';
+  sheetEl = document.createElement('div');
+  sheetEl.className = 'sheet';
+  document.body.appendChild(maskEl);
+  document.body.appendChild(sheetEl);
+  maskEl.addEventListener('click', closeSheet);
+}
+function closeSheet() {
+  if (!sheetEl) return;
+  sheetEl.classList.remove('show');
+  maskEl.classList.remove('show');
+  setTimeout(() => { if (sheetEl) sheetEl.innerHTML = ''; }, 280);
+}
+function openSheet(html) {
+  ensureSheet();
+  sheetEl.innerHTML = html;
+  requestAnimationFrame(() => {
+    maskEl.classList.add('show');
+    sheetEl.classList.add('show');
+  });
+}
+
+function openEditSheet(id) {
+  const r = Store.records.find(x => x.id === id);
+  if (!r) return;
+  state.editingId = id;
+  const cats = Store.categories.map(c => catChipHTML(c, c.id === r.cat)).join('');
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>编辑这笔</span><button class="st-close" id="shClose">✕</button></div>
+    <div class="amount-row"><span class="cur">¥</span><input class="amount-input num" id="edAmount" type="text" inputmode="decimal" value="${money2(r.amount)}"></div>
+    <div class="chips" id="edCats">${cats}</div>
+    <div class="field-row"><label class="field"><span class="fico">📝</span><input id="edNote" type="text" placeholder="吃了啥 / 买了啥" value="${esc(r.note)}" maxlength="40"></label></div>
+    <div class="field-row"><label class="field"><span class="fico">🏪</span><input id="edShop" type="text" placeholder="店铺 / 商家（选填）" value="${esc(r.shop)}" maxlength="30"></label></div>
+    <div class="form-label">日期与时间</div>
+    <div class="time-edit show" style="margin-top:0">
+      <input type="date" id="edDate" value="${r.date}">
+      <input type="time" id="edTime" value="${normTime(r.time)}">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-danger-ghost" id="edDelete">删除</button>
+      <button class="btn-primary" id="edSave">保存修改</button>
+    </div>
+  `);
+  let cat = r.cat;
+  $$('#edCats .chip').forEach(b => b.addEventListener('click', () => {
+    cat = b.dataset.cat;
+    $$('#edCats .chip').forEach(x => x.classList.toggle('on', x.dataset.cat === cat));
+  }));
+  $('#shClose').onclick = closeSheet;
+  $('#edSave').onclick = async () => {
+    const amt = parseFloat(($('#edAmount').value || '').replace(/[^\d.]/g, ''));
+    if (!isFinite(amt) || amt <= 0) { toast('金额不对'); return; }
+    const updated = Object.assign({}, r, {
+      amount: Math.round(amt * 100) / 100,
+      cat,
+      note: ($('#edNote').value || '').trim(),
+      shop: ($('#edShop').value || '').trim(),
+      date: $('#edDate').value || r.date,
+      time: $('#edTime').value || r.time,
+      updated: Date.now()
+    });
+    await Store.putRecord(updated);
+    closeSheet();
+    toast('已保存');
+    renderAll();
+  };
+  $('#edDelete').onclick = () => {
+    const btns = $('#edDelete');
+    if (btns.dataset.arm === '1') {
+      Store.delRecord(id).then(() => {
+        closeSheet(); toast('已删除'); renderAll();
+      });
+      return;
+    }
+    btns.dataset.arm = '1';
+    btns.textContent = '再点一次确认删除';
+    setTimeout(() => { btns.dataset.arm = ''; btns.textContent = '删除'; }, 2600);
+  };
+}
+
+/* ---------- 页面切换 ---------- */
+function switchTab(tab) {
+  state.tab = tab;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  $$('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.body.classList.toggle('ai-mode', tab === 'ai');
+  if (tab === 'home') { renderHero(); renderTodayList(); renderQuickNotes(); syncTimeLabel(); }
+  if (tab === 'list') { renderListCatChips(); renderListBody(); }
+  if (tab === 'stats') { renderStatCatChips(); renderStats(); }
+  if (tab === 'settings') { renderSettings(); }
+  if (tab === 'ai') { renderAI(); }
+  window.scrollTo({ top: 0 });
+}
+
+function renderAll() {
+  renderHero();
+  renderTodayList();
+  renderQuickNotes();
+  if (state.tab === 'list') { renderListBody(); }
+  if (state.tab === 'stats') { renderStats(); }
+  if (state.tab === 'settings') { renderSettings(); }
+}
+
+/* ---------- 统计 ---------- */
+function getRange() {
+  const today = D.today();
+  switch (state.range) {
+    case 'week': { const s = D.weekStart(today); return { s, e: today, label: '本周' }; }
+    case 'month': return { s: D.monthStart(today), e: today, label: '本月' };
+    case 'half': return { s: D.addDays(today, -179), e: today, label: '近半年' };
+    case 'year': return { s: today.slice(0, 4) + '-01-01', e: today, label: '今年' };
+    default: {
+      let s = state.customStart, e = state.customEnd;
+      if (s > e) { const t = s; s = e; e = t; }
+      return { s, e, label: '自定义' };
+    }
+  }
+}
+
+function renderStatCatChips() {
+  const box = $('#statCatChips');
+  const cats = [{ id: 'all', name: '全部', color: '#94a3b8' }].concat(Store.categories);
+  box.innerHTML = cats.map(c => c.id === 'all'
+    ? `<button class="chip ${state.statCat === 'all' ? 'on' : ''}" data-scat="all">全部</button>`
+    : `<button class="chip cat ${state.statCat === c.id ? 'on' : ''}" data-scat="${esc(c.id)}" style="--c:${c.color};--c-soft:${hexA(c.color, .13)}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`
+  ).join('') + (state.range === 'custom' ? `<button class="chip" id="csBtn">📅 选日期</button>` : '');
+  $$('[data-scat]', box).forEach(b => b.addEventListener('click', () => {
+    state.statCat = b.dataset.scat;
+    renderStatCatChips(); renderStats();
+  }));
+}
+
+function niceCeil(v) {
+  if (!isFinite(v) || v <= 0) return 10;
+  if (v <= 10) return Math.ceil(v);
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / p;
+  const m = n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 8 ? 8 : 10;
+  return m * p;
+}
+
+function buildSeries(recs, s, e) {
+  const n = D.diffDays(s, e) + 1;
+  const out = [];
+  if (n <= 40) {
+    const map = {};
+    recs.forEach(r => { map[r.date] = (map[r.date] || 0) + r.amount; });
+    D.daysInRange(s, e).forEach(d => out.push({ label: (D.fromStr(d).getMonth() + 1) + '/' + D.fromStr(d).getDate(), v: map[d] || 0, full: D.dayLabel(d) }));
+  } else if (n <= 120) {
+    let cur = s;
+    while (cur <= e) {
+      const end = D.addDays(cur, 6) > e ? e : D.addDays(cur, 6);
+      const v = recs.filter(r => r.date >= cur && r.date <= end).reduce((a, r) => a + r.amount, 0);
+      out.push({ label: (D.fromStr(cur).getMonth() + 1) + '/' + D.fromStr(cur).getDate(), v, full: D.dayLabel(cur) + ' - ' + D.dayLabel(end) });
+      cur = D.addDays(end, 1);
+    }
+  } else {
+    const map = {};
+    recs.forEach(r => { const m = r.date.slice(0, 7); map[m] = (map[m] || 0) + r.amount; });
+    let cur = s.slice(0, 7);
+    const endM = e.slice(0, 7);
+    let guard = 0;
+    while (cur <= endM && guard++ < 60) {
+      out.push({ label: Number(cur.slice(5, 7)) + '月', v: map[cur] || 0, full: D.monthLabel(cur + '-01') });
+      cur = D.addMonths(cur + '-01', 1).slice(0, 7);
+    }
+  }
+  return out;
+}
+
+function drawTrend(box, series) {
+  if (!box) return;
+  const W = Math.max(280, Math.round(box.clientWidth || 330));
+  const H = 196;
+  const PL = 12, PR = 12, PT = 22, PB = 26;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const n = series.length;
+  const vals = series.map(x => x.v);
+  const maxV = niceCeil(Math.max.apply(null, vals.concat([1])) * 1.1);
+  const xf = i => PL + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const yf = v => PT + ih - (v / maxV) * ih;
+
+  let line = '';
+  for (let i = 0; i < n; i++) line += (i === 0 ? 'M' : 'L') + xf(i).toFixed(1) + ',' + yf(vals[i]).toFixed(1) + ' ';
+  const area = line + `L${xf(n - 1).toFixed(1)},${PT + ih} L${xf(0).toFixed(1)},${PT + ih} Z`;
+
+  let grid = '';
+  [0, .5, 1].forEach(k => {
+    const y = PT + ih - k * ih;
+    grid += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="var(--line)" stroke-width="1" stroke-dasharray="${k === 0 ? '0' : '3 4'}"/>`;
+    if (k > 0) grid += `<text x="${PL}" y="${y - 5}" font-size="9.5" fill="var(--ink-3)">¥${money(maxV * k)}</text>`;
+  });
+
+  let dots = '', hits = '';
+  for (let i = 0; i < n; i++) {
+    const cx = xf(i), cy = yf(vals[i]);
+    const showDot = n <= 40;
+    if (showDot) dots += `<circle cx="${cx}" cy="${cy}" r="${vals[i] > 0 ? 3 : 2}" fill="${vals[i] > 0 ? 'var(--accent)' : 'var(--ink-3)'}" opacity="${vals[i] > 0 ? 1 : .4}" stroke="var(--card)" stroke-width="1.5"/>`;
+    const hw = n <= 1 ? iw : iw / (n - 1);
+    hits += `<rect x="${cx - hw / 2}" y="${PT - 6}" width="${hw}" height="${ih + 20}" fill="transparent" data-i="${i}"/>`;
+  }
+
+  let xlabels = '';
+  const step = Math.max(1, Math.ceil(n / 5));
+  for (let i = 0; i < n; i++) {
+    if (i % step !== 0 && i !== n - 1) continue;
+    if (i !== n - 1 && n - 1 - i < step * .7) continue;
+    xlabels += `<text x="${xf(i)}" y="${H - 6}" font-size="9.5" fill="var(--ink-3)" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(series[i].label)}</text>`;
+  }
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="消费趋势">
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#tg)"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    ${xlabels}
+    ${hits}
+  </svg><div class="chart-tip" id="trendTip"></div>`;
+
+  const tip = $('#trendTip', box);
+  const scale = box.clientWidth / W || 1;
+  $$('rect[data-i]', box).forEach(rc => {
+    const show = ev => {
+      const i = Number(rc.dataset.i);
+      const s = series[i];
+      tip.textContent = s.full + '  ¥' + money(s.v);
+      tip.style.left = (xf(i) * scale) + 'px';
+      tip.style.top = (yf(s.v) * scale) + 'px';
+      tip.classList.add('show');
+    };
+    rc.addEventListener('pointerdown', show);
+    rc.addEventListener('pointerenter', show);
+  });
+  box.addEventListener('pointerleave', () => { if (tip) tip.classList.remove('show'); });
+}
+
+function drawDonut(box, slices, total) {
+  if (!box) return;
+  const S = 132, c = S / 2, r = 50, sw = 17;
+  const C = 2 * Math.PI * r;
+  let off = 0;
+  const arcs = slices.map(s => {
+    const raw = total > 0 ? C * (s.v / total) : 0;
+    const len = Math.max(raw - 2.5, 0);
+    const el = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" stroke-linecap="round" transform="rotate(-90 ${c} ${c})"/>`;
+    off += raw;
+    return el;
+  }).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${S} ${S}" width="100%" height="${S}">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--card-2)" stroke-width="${sw}"/>
+    ${arcs}
+    <text x="${c}" y="${c - 4}" text-anchor="middle" font-size="10" fill="var(--ink-3)">总花费</text>
+    <text x="${c}" y="${c + 12}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">¥${money(total)}</text>
+  </svg>`;
+}
+
+function renderStats() {
+  const { s, e, label } = getRange();
+  const catId = state.statCat;
+  const rs = Store.records.filter(r => r.date >= s && r.date <= e && (catId === 'all' || r.cat === catId));
+  const total = rs.reduce((a, r) => a + r.amount, 0);
+  const days = D.diffDays(s, e) + 1;
+  const avg = days > 0 ? total / days : 0;
+  const byDay = {};
+  rs.forEach(r => { byDay[r.date] = (byDay[r.date] || 0) + r.amount; });
+  const dayArr = Object.entries(byDay).sort((a, b) => b[1] - a[1]);
+  const maxDay = dayArr[0] || null;
+  const cat = catId === 'all' ? null : Store.cat(catId);
+  const catName = cat ? cat.name : '全部消费';
+
+  // 分类聚合
+  const byCat = {};
+  rs.forEach(r => { const o = byCat[r.cat] = byCat[r.cat] || { v: 0, n: 0 }; o.v += r.amount; o.n++; });
+  const catArr = Object.entries(byCat).map(([id, o]) => ({ id, cat: Store.cat(id), ...o })).sort((a, b) => b.v - a.v);
+  const slices = catArr.map(x => ({ color: x.cat.color || '#94a3b8', v: x.v, name: x.cat.name }));
+  const maxCatV = catArr.length ? catArr[0].v : 1;
+
+  // 店铺聚合
+  const byShop = {};
+  rs.forEach(r => {
+    const k = (r.shop || '').trim();
+    if (!k) return;
+    const o = byShop[k] = byShop[k] || { n: 0, v: 0, last: r.date };
+    o.n++; o.v += r.amount; if (r.date > o.last) o.last = r.date;
+  });
+  const shopArr = Object.entries(byShop).map(([name, o]) => ({ name, ...o })).sort((a, b) => b.v - a.v).slice(0, 8);
+
+  // 单笔排行
+  const topArr = rs.slice().sort((a, b) => b.amount - a.amount).slice(0, 5);
+
+  const series = buildSeries(rs, s, e);
+  const spanDays = D.diffDays(s, e) + 1;
+  const gran = spanDays <= 40 ? '按天' : spanDays <= 120 ? '按周' : '按月';
+  const rangeText = D.dayLabel(s) + ' - ' + D.dayLabel(e) + ' · ' + spanDays + ' 天';
+
+  let html = `
+    <div class="card stat-total">
+      <div class="stat-label"><span>${esc(label)} · ${esc(catName)}</span><span>${esc(rangeText)}</span></div>
+      <div class="stat-big num"><span class="cur">¥</span>${money(total)}</div>
+      <div class="hero-sub">共 ${rs.length} 笔${maxDay ? ' · 最高单日 ' + D.dayLabel(maxDay[0]) + ' ¥' + money(maxDay[1]) : ''}</div>
+      <div class="stat-grid">
+        <div class="stat-cell"><div class="sc-v num">¥${money(avg)}</div><div class="sc-k">日均</div></div>
+        <div class="stat-cell"><div class="sc-v num">¥${money(rs.length ? total / rs.length : 0)}</div><div class="sc-k">每笔均价</div></div>
+        <div class="stat-cell"><div class="sc-v num">${Object.keys(byDay).length}</div><div class="sc-k">有消费天数</div></div>
+      </div>
+    </div>`;
+
+  if (!rs.length) {
+    html += `<div class="card empty" style="margin-top:12px"><div class="em-ico">📉</div><div class="em-t">这个区间没有记录</div>换个时间范围或分类看看</div>`;
+    $('#statBody').innerHTML = html;
+    return;
+  }
+
+  html += `
+    <div class="card panel">
+      <div class="panel-head"><span class="panel-title">消费趋势</span><span class="panel-sub">${gran}</span></div>
+      <div class="chart-box" id="trendBox"></div>
+    </div>`;
+
+  if (catArr.length === 1) {
+    html += `
+    <div class="card panel">
+      <div class="panel-head"><span class="panel-title">${esc(catArr[0].cat.emoji)} ${esc(catArr[0].cat.name)}</span><span class="panel-sub">${catArr[0].n} 笔</span></div>
+      <div class="cat-row" style="padding:4px 0">
+        <span class="cr-dot" style="background:${catArr[0].cat.color}"></span>
+        <span class="cr-name" style="width:auto;flex:1">占这期间全部花费</span>
+        <span class="cr-amt" style="width:auto">¥${money(catArr[0].v)}</span>
+        <span class="cr-pct">100%</span>
+      </div>
+    </div>`;
+  } else {
+    html += `
+    <div class="card panel">
+      <div class="panel-head"><span class="panel-title">花在哪儿了</span><span class="panel-sub">${catArr.length} 类</span></div>
+      <div class="donut-wrap">
+        <div class="chart-box" id="donutBox"></div>
+        <div style="flex:1;min-width:0">
+          ${catArr.slice(0, 4).map(x => `
+            <div class="cat-row" style="padding:6px 0">
+              <span class="cr-dot" style="background:${x.cat.color}"></span>
+              <span class="cr-name" style="width:auto;flex:1">${esc(x.cat.name)}</span>
+              <span class="cr-amt" style="width:auto">¥${money(x.v)}</span>
+              <span class="cr-pct">${total ? Math.round(x.v / total * 100) : 0}%</span>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px">
+        ${catArr.map(x => `
+          <div class="cat-row">
+            <span class="cr-dot" style="background:${x.cat.color}"></span>
+            <span class="cr-name">${esc(x.cat.name)}</span>
+            <span class="cr-bar"><span class="cr-fill" style="width:${(x.v / maxCatV * 100).toFixed(1)}%;background:${x.cat.color}"></span></span>
+            <span class="cr-amt">¥${money(x.v)}</span>
+            <span class="cr-pct">${total ? Math.round(x.v / total * 100) : 0}%</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  if (shopArr.length) {
+    html += `
+    <div class="card panel">
+      <div class="panel-head"><span class="panel-title">常去的店</span><span class="panel-sub">按花费排序</span></div>
+      ${shopArr.map((x, i) => `
+        <div class="rank-row" data-shop="${esc(x.name)}" style="cursor:pointer">
+          <span class="rank-no">${i + 1}</span>
+          <div class="rank-main"><div class="rank-name">🏪 ${esc(x.name)}</div><div class="rank-sub">去过 ${x.n} 次 · 最近 ${D.dayLabel(x.last)}</div></div>
+          <div class="rank-amt num">¥${money(x.v)}<small>均 ¥${money(x.v / x.n)}</small></div>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  html += `
+    <div class="card panel">
+      <div class="panel-head"><span class="panel-title">花得最多的几笔</span><span class="panel-sub">点开可看详情</span></div>
+      ${topArr.map((r, i) => `
+        <div class="rank-row" data-rid="${esc(r.id)}" style="cursor:pointer">
+          <span class="rank-no">${i + 1}</span>
+          <div class="rank-main"><div class="rank-name">${esc(r.note || Store.cat(r.cat).name)}${r.shop ? ' · ' + esc(r.shop) : ''}</div><div class="rank-sub">${D.dayLabel(r.date)} ${esc(normTime(r.time))} · ${esc(Store.cat(r.cat).name)}</div></div>
+          <div class="rank-amt num">¥${money(r.amount)}</div>
+        </div>`).join('')}
+    </div>`;
+
+  $('#statBody').innerHTML = html;
+
+  requestAnimationFrame(() => {
+    drawTrend($('#trendBox'), series);
+    drawDonut($('#donutBox'), slices, total);
+    $$('#statBody [data-rid]').forEach(el => el.addEventListener('click', () => openEditSheet(el.dataset.rid)));
+    $$('#statBody [data-shop]').forEach(el => el.addEventListener('click', () => openShopSheet(el.dataset.shop)));
+  });
+}
+
+function openShopSheet(name) {
+  const rs = Store.records.filter(r => (r.shop || '').trim() === name).sort((a, b) => byTime(b, a));
+  const total = rs.reduce((s, r) => s + r.amount, 0);
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>🏪 ${esc(name)}</span><button class="st-close" id="shopClose">✕</button></div>
+    <div class="hero-badges" style="margin-top:0;margin-bottom:6px">
+      <span class="badge">去过 <b>${rs.length}</b> 次</span>
+      <span class="badge">共花 <b>¥${money(total)}</b></span>
+      <span class="badge">平均 <b>¥${money(rs.length ? total / rs.length : 0)}</b></span>
+    </div>
+    <div style="max-height:52vh;overflow:auto;margin-top:8px">
+      ${rs.map(r => `<div class="rec" style="border-bottom:1px solid var(--line)">
+        <div class="rec-ico" style="${catIconStyle(Store.cat(r.cat))}">${esc(Store.cat(r.cat).emoji)}</div>
+        <div class="rec-main"><div class="rec-title">${esc(r.note || Store.cat(r.cat).name)}</div><div class="rec-sub">${D.dayLabel(r.date)} ${D.weekName(r.date)} ${esc(normTime(r.time))}</div></div>
+        <div class="rec-right"><div class="rec-amt num">¥${money(r.amount)}</div></div>
+      </div>`).join('')}
+    </div>
+  `);
+  $('#shopClose').onclick = closeSheet;
+}
+
+/* ---------- 设置页 ---------- */
+function renderSettings() {
+  const recs = Store.records;
+  const total = recs.reduce((s, r) => s + r.amount, 0);
+  const days = new Set(recs.map(r => r.date)).size;
+  const backupAt = Store.settings.backupAt;
+  const aiCfg = Store.settings.ai || {};
+  const modeText = Store.mode === 'idb' ? 'IndexedDB' : 'localStorage';
+  $('#settingsBody').innerHTML = `
+    <div class="card stat-total" style="margin-top:4px">
+      <div class="stat-label"><span>我的数据</span><span>存储于本机 ${modeText}</span></div>
+      <div class="stat-big num"><span class="cur">¥</span>${money(total)}</div>
+      <div class="hero-sub">从 ${recs.length ? D.dayLabel(recs.slice().sort(byTime)[0].date) : '—'} 开始 · 记录了 ${days} 天</div>
+      <div class="stat-grid">
+        <div class="stat-cell"><div class="sc-v num">${recs.length}</div><div class="sc-k">总笔数</div></div>
+        <div class="stat-cell"><div class="sc-v num">¥${days ? money(total / days) : 0}</div><div class="sc-k">有记录日均</div></div>
+        <div class="stat-cell"><div class="sc-v num">${Store.categories.length}</div><div class="sc-k">个分类</div></div>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-group-title hint" style="padding-left:4px">数据安全</div>
+      <div class="card">
+        <button class="set-row" id="btnExportJson">
+          <span class="set-ico">💾</span>
+          <span class="set-main"><span class="set-title">导出备份（.json）</span><span class="set-sub">换手机、清缓存前，务必导出一份</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+        <button class="set-row" id="btnExportCsv">
+          <span class="set-ico">📊</span>
+          <span class="set-main"><span class="set-title">导出表格（.csv）</span><span class="set-sub">可用 Excel / WPS 打开</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+        <button class="set-row" id="btnImport">
+          <span class="set-ico">📥</span>
+          <span class="set-main"><span class="set-title">导入备份</span><span class="set-sub">从 .json 备份恢复记录</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+        <div class="set-row" style="cursor:default">
+          <span class="set-ico">🕐</span>
+          <span class="set-main"><span class="set-title">上次备份</span><span class="set-sub">${backupAt ? new Date(backupAt).toLocaleString('zh-CN', { hour12: false }) : '还没有备份过'}</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="hint" style="padding-left:4px">记账设置</div>
+      <div class="card">
+        <button class="set-row" id="btnCats">
+          <span class="set-ico">🏷</span>
+          <span class="set-main"><span class="set-title">分类管理</span><span class="set-sub">共 ${Store.categories.length} 个分类，可改名、换图标</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="hint" style="padding-left:4px">AI 助手（可选）</div>
+      <div class="card">
+        <button class="set-row" id="btnAI">
+          <span class="set-ico">✨</span>
+          <span class="set-main"><span class="set-title">AI 配置</span><span class="set-sub">${aiCfg.key ? '已配置 · ' + esc(aiCfg.model || '') : '填入 API Key 后解锁自然语言问账'}</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="card">
+        <button class="set-row" id="btnGuide">
+          <span class="set-ico">📖</span>
+          <span class="set-main"><span class="set-title">使用说明 & 常见问题</span><span class="set-sub">数据存在哪、怎么备份、怎么装到主屏幕</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+        <button class="set-row danger" id="btnClear">
+          <span class="set-ico">🗑</span>
+          <span class="set-main"><span class="set-title">清除全部数据</span><span class="set-sub">删除所有记录，不可恢复</span></span>
+          <span class="set-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ver">日日账 v1.0 · 单文件离线版<br>数据只存在你自己的手机上，不上传任何服务器</div>
+  `;
+
+  $('#btnExportJson').onclick = exportJSON;
+  $('#btnExportCsv').onclick = exportCSV;
+  $('#btnImport').onclick = () => $('#fileImport').click();
+  $('#btnCats').onclick = openCatManager;
+  $('#btnAI').onclick = openAISettings;
+  $('#btnGuide').onclick = openGuide;
+  $('#btnClear').onclick = openClearConfirm;
+}
+
+/* ---------- 导出 / 导入 ---------- */
+function download(filename, text, mime) {
+  const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+
+function exportJSON() {
+  const payload = {
+    app: '日日账', version: 1,
+    exportedAt: new Date().toISOString(),
+    records: Store.records,
+    categories: Store.categories,
+    settings: { lastCat: Store.settings.lastCat }
+  };
+  download('日日账备份-' + D.today() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  Store.settings.backupAt = Date.now();
+  Store.flushSettings();
+  toast('备份已导出，请保存到网盘或电脑');
+  renderSettings();
+}
+
+function exportCSV() {
+  const rows = [['日期', '时间', '分类', '备注', '店铺', '金额(元)']];
+  Store.records.slice().sort(byTime).forEach(r => {
+    rows.push([r.date, r.time, Store.cat(r.cat).name, r.note || '', r.shop || '', money2(r.amount)]);
+  });
+  const csv = '\ufeff' + rows.map(row => row.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  download('日日账-' + D.today() + '.csv', csv, 'text/csv');
+  Store.settings.backupAt = Date.now();
+  Store.flushSettings();
+  toast('表格已导出');
+  renderSettings();
+}
+
+function handleImport(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data = null;
+    try { data = JSON.parse(String(reader.result)); } catch (e) { toast('这不是有效的备份文件'); return; }
+    if (!data || !Array.isArray(data.records)) { toast('备份文件里没有记录'); return; }
+    const recs = data.records.filter(r => r && r.date && isFinite(Number(r.amount))).map(r => ({
+      id: r.id || uid(), date: r.date, time: r.time || '00:00', amount: Number(r.amount),
+      cat: r.cat || 'other', note: r.note || '', shop: r.shop || '', created: r.created || Date.now(), updated: Date.now()
+    }));
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <div class="sheet-title"><span>导入备份</span><button class="st-close" id="impClose">✕</button></div>
+      <div class="hint" style="padding:0 2px 12px">文件里有 <b style="color:var(--ink)">${recs.length}</b> 条记录，当前已有 <b style="color:var(--ink)">${Store.records.length}</b> 条。要合并还是覆盖？</div>
+      <div class="sheet-actions">
+        <button class="btn-ghost" id="impMerge" style="flex:1">合并导入</button>
+        <button class="btn-primary" id="impReplace">覆盖导入</button>
+      </div>
+    `);
+    $('#impClose').onclick = closeSheet;
+    $('#impMerge').onclick = async () => {
+      const map = {};
+      Store.records.forEach(r => map[r.id] = r);
+      recs.forEach(r => { if (!map[r.id]) map[r.id] = r; });
+      Store.records = Object.values(map);
+      await Store.flushRecords();
+      if (data.categories && data.categories.length) { Store.categories = data.categories; await Store.flushCats(); }
+      closeSheet(); toast('已合并 ' + recs.length + ' 条'); renderAll(); renderSettings();
+    };
+    $('#impReplace').onclick = async () => {
+      Store.records = recs;
+      await Store.flushRecords();
+      if (data.categories && data.categories.length) { Store.categories = data.categories; await Store.flushCats(); }
+      closeSheet(); toast('已覆盖为 ' + recs.length + ' 条'); renderAll(); renderSettings();
+    };
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- 分类管理 ---------- */
+function openCatManager() {
+  const rows = Store.categories.map(c => {
+    const count = Store.records.filter(r => r.cat === c.id).length;
+    return `<button class="set-row" data-cid="${esc(c.id)}">
+      <span class="set-ico" style="${catIconStyle(c)}">${esc(c.emoji)}</span>
+      <span class="set-main"><span class="set-title">${esc(c.name)}</span><span class="set-sub">${count} 笔记录</span></span>
+      <span class="set-arrow">›</span>
+    </button>`;
+  }).join('');
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>分类管理</span><button class="st-close" id="cmClose">✕</button></div>
+    <div style="max-height:60vh;overflow:auto">${rows}</div>
+    <div class="sheet-actions"><button class="btn-primary" id="cmAdd">＋ 新增分类</button></div>
+  `);
+  $('#cmClose').onclick = closeSheet;
+  $$('.sheet [data-cid]').forEach(b => b.addEventListener('click', () => openCatEditor(b.dataset.cid)));
+  $('#cmAdd').onclick = () => openCatEditor(null);
+}
+
+function openCatEditor(id) {
+  const isNew = !id;
+  const c = isNew ? { id: 'cat_' + uid(), name: '', emoji: '🍱', color: CAT_COLORS[0] } : Store.cat(id);
+  let edit = { name: c.name, emoji: c.emoji, color: c.color };
+  const emojiCells = CAT_EMOJIS.map(e => `<button class="emoji-cell ${e === edit.emoji ? 'on' : ''}" data-e="${e}">${e}</button>`).join('');
+  const colorDots = CAT_COLORS.map(col => `<button class="color-dot ${col === edit.color ? 'on' : ''}" data-c="${col}" style="background:${col}"></button>`).join('');
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>${isNew ? '新增分类' : '编辑分类'}</span><button class="st-close" id="ceClose">✕</button></div>
+    <div class="field-row" style="margin-top:0"><label class="field"><span class="fico">🏷</span><input id="ceName" maxlength="10" placeholder="分类名称，如 水果" value="${esc(edit.name)}"></label></div>
+    <div class="form-label">图标</div>
+    <div class="emoji-grid" id="ceEmojis">${emojiCells}</div>
+    <div class="form-label">颜色</div>
+    <div class="color-row" id="ceColors">${colorDots}</div>
+    <div class="sheet-actions">
+      ${isNew ? '' : '<button class="btn-danger-ghost" id="ceDel">删除</button>'}
+      <button class="btn-primary" id="ceSave">保存</button>
+    </div>
+  `);
+  $('#ceClose').onclick = closeSheet;
+  $$('#ceEmojis .emoji-cell').forEach(b => b.addEventListener('click', () => {
+    edit.emoji = b.dataset.e;
+    $$('#ceEmojis .emoji-cell').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $$('#ceColors .color-dot').forEach(b => b.addEventListener('click', () => {
+    edit.color = b.dataset.c;
+    $$('#ceColors .color-dot').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $('#ceSave').onclick = async () => {
+    const name = ($('#ceName').value || '').trim();
+    if (!name) { toast('填个分类名'); return; }
+    if (isNew) Store.categories.push({ id: c.id, name, emoji: edit.emoji, color: edit.color });
+    else {
+      const t = Store.cat(id);
+      t.name = name; t.emoji = edit.emoji; t.color = edit.color;
+    }
+    await Store.flushCats();
+    closeSheet(); toast('已保存'); renderAll(); renderSettings();
+  };
+  if (!isNew) {
+    $('#ceDel').onclick = async () => {
+      const btn = $('#ceDel');
+      if (btn.dataset.arm !== '1') {
+        btn.dataset.arm = '1'; btn.textContent = '再点一次确认';
+        setTimeout(() => { btn.dataset.arm = ''; btn.textContent = '删除'; }, 2600);
+        return;
+      }
+      if (Store.categories.length <= 1) { toast('至少留一个分类'); return; }
+      // 记录迁移到 other
+      let otherId = Store.categories.find(x => x.id === 'other') ? 'other' : Store.categories.find(x => x.id !== id).id;
+      Store.records.forEach(r => { if (r.cat === id) r.cat = otherId; });
+      await Store.flushRecords();
+      Store.categories = Store.categories.filter(x => x.id !== id);
+      await Store.flushCats();
+      closeSheet(); toast('已删除，记录已归到「' + Store.cat(otherId).name + '」');
+      renderAll(); renderSettings();
+    };
+  }
+}
+
+/* ---------- AI ---------- */
+function buildAIContext() {
+  const today = D.today();
+  const recs = Store.records;
+  if (!recs.length) return '（用户还没有任何记录）';
+  const lines = [];
+  const total = recs.reduce((s, r) => s + r.amount, 0);
+  lines.push(`总记录 ${recs.length} 笔，累计 ¥${money(total)}。今天 ${today}。`);
+  const byMonth = {};
+  recs.forEach(r => { const m = r.date.slice(0, 7); byMonth[m] = (byMonth[m] || 0) + r.amount; });
+  lines.push('按月花费：' + Object.keys(byMonth).sort().slice(-6).map(m => m + ' ¥' + money(byMonth[m])).join('；'));
+  const byCat = {};
+  recs.forEach(r => { const o = byCat[r.cat] = byCat[r.cat] || { v: 0, n: 0 }; o.v += r.amount; o.n++; });
+  lines.push('按分类：' + Object.entries(byCat).sort((a, b) => b[1].v - a[1].v).map(([k, o]) => Store.cat(k).name + ' ¥' + money(o.v) + '(' + o.n + '笔)').join('；'));
+  const r7 = recs.filter(r => r.date >= D.addDays(today, -6));
+  const r30 = recs.filter(r => r.date >= D.addDays(today, -29));
+  lines.push(`近7天 ¥${money(r7.reduce((s, r) => s + r.amount, 0))}（${r7.length}笔）；近30天 ¥${money(r30.reduce((s, r) => s + r.amount, 0))}（${r30.length}笔）。`);
+  const byShop = {};
+  recs.forEach(r => { const k = (r.shop || '').trim(); if (!k) return; const o = byShop[k] = byShop[k] || { n: 0, v: 0 }; o.n++; o.v += r.amount; });
+  const shopArr = Object.entries(byShop).sort((a, b) => b[1].n - a[1].n).slice(0, 10);
+  if (shopArr.length) lines.push('常去店铺：' + shopArr.map(([k, o]) => k + ' ' + o.n + '次 ¥' + money(o.v)).join('；'));
+  const last = recs.slice().sort((a, b) => byTime(b, a)).slice(0, 60);
+  lines.push('最近明细（日期 时间 分类 备注 店铺 金额）：');
+  lines.push(last.map(r => `${r.date} ${r.time} ${Store.cat(r.cat).name} ${r.note || '-'} ${r.shop || '-'} ¥${money(r.amount)}`).join('\n'));
+  return lines.join('\n');
+}
+
+function renderAI() {
+  const body = $('#aiBody');
+  const cfg = Store.settings.ai || {};
+  const msgs = state.aiMessages;
+  if (!cfg.key) {
+    body.innerHTML = `
+      <div class="ai-hint">
+        <div class="big">✨</div>
+        <div style="font-size:16px;font-weight:650;color:var(--ink);margin-bottom:6px">AI 助手还没启用</div>
+        填一个 OpenAI 兼容接口的 API Key，就能用大白话问账：<br>“这个月午饭花了多少？”“哪家店去得最多？”
+        <div style="margin-top:18px"><button class="btn-primary" style="padding:0 26px;flex:none;height:44px;border-radius:13px" id="aiGoCfg">去配置</button></div>
+        <div style="margin-top:16px;font-size:12px;line-height:1.7">Key 只保存在这台手机上，不会上传到任何第三方服务器（请求直连你配置的接口）。</div>
+      </div>`;
+    $('#aiGoCfg').onclick = openAISettings;
+    return;
+  }
+  let list = '';
+  if (!msgs.length) {
+    list = `<div class="ai-hint"><div class="big">💬</div>问我点什么吧，我会基于你的记账数据分析。
+      <div class="sugg">
+        <button data-q="这个月我花了多少？跟上周比呢？">这个月花了多少？</button>
+        <button data-q="我最近午饭平均一顿多少钱？">午饭平均多少钱？</button>
+        <button data-q="我常去哪些店？哪家花得最多？">常去哪几家店？</button>
+        <button data-q="帮我看看哪些地方可以省一点">哪里可以省一点</button>
+      </div></div>`;
+  } else {
+    list = msgs.map(m => `<div class="ai-msg ${m.role === 'user' ? 'user' : ''}">
+      ${m.role === 'user' ? '' : '<div class="ai-avatar">✨</div>'}
+      <div class="ai-bubble">${m.role === 'user' ? esc(m.content) : m.html || esc(m.content)}</div>
+    </div>`).join('');
+  }
+  body.innerHTML = list + `
+    <div class="ai-inputbar"><div class="inner">
+      <textarea id="aiInput" rows="1" placeholder="问问你的账本…"></textarea>
+      <button class="ai-send" id="aiSend">↑</button>
+    </div></div>`;
+  const ta = $('#aiInput'), btn = $('#aiSend');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; };
+  ta.addEventListener('input', grow);
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendAI(); }
+  });
+  btn.onclick = sendAI;
+  $$('.sugg button', body).forEach(b => b.addEventListener('click', () => { ta.value = b.dataset.q; sendAI(); }));
+  scrollAIToBottom();
+}
+
+function scrollAIToBottom() {
+  requestAnimationFrame(() => { window.scrollTo({ top: document.body.scrollHeight }); });
+}
+
+async function sendAI() {
+  const ta = $('#aiInput');
+  if (!ta) return;
+  const q = (ta.value || '').trim();
+  if (!q) return;
+  const cfg = Store.settings.ai;
+  if (!cfg.key) { toast('先配置 API Key'); return; }
+  ta.value = ''; ta.style.height = 'auto';
+  state.aiMessages.push({ role: 'user', content: q });
+  renderAI();
+  const body = $('#aiBody');
+  const ph = document.createElement('div');
+  ph.className = 'ai-msg';
+  ph.innerHTML = `<div class="ai-avatar">✨</div><div class="ai-bubble" style="color:var(--ink-3)">正在算…</div>`;
+  body.insertBefore(ph, body.querySelector('.ai-inputbar'));
+  scrollAIToBottom();
+
+  const sys = `你是「日日账」App 里的私人记账助手。请只根据下面提供的用户真实记账数据回答，不要编造数据里没有的数字；如果数据不足以回答，就直接说明。回答用简体中文，口语化、简洁；涉及金额保留两位小数；需要罗列时用短列表。\n\n【用户记账数据】\n${buildAIContext()}`;
+  const history = state.aiMessages.slice(-8).map(m => ({ role: m.role, content: m.content }));
+  try {
+    const base = String(cfg.baseUrl || '').replace(/\/+$/, '');
+    const res = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+      body: JSON.stringify({
+        model: cfg.model || 'gpt-4o-mini',
+        messages: [{ role: 'system', content: sys }].concat(history),
+        temperature: 0.3,
+        max_tokens: 900
+      })
+    });
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      throw new Error('接口返回 ' + res.status + (t ? '：' + t.slice(0, 160) : ''));
+    }
+    const data = await res.json();
+    const ans = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '（没有返回内容）';
+    state.aiMessages.push({ role: 'assistant', content: ans });
+    renderAI();
+  } catch (e) {
+    ph.querySelector('.ai-bubble').innerHTML = '出错了：' + esc(e && e.message ? e.message : '网络异常') + '<br><span style="font-size:12px;color:var(--ink-3)">检查一下 API 地址、Key 是否正确，以及该接口是否允许浏览器直连（CORS）。</span>';
+    ph.querySelector('.ai-bubble').style.color = 'var(--danger)';
+    scrollAIToBottom();
+  }
+}
+
+function openAISettings() {
+  const cfg = Store.settings.ai || {};
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>AI 助手配置</span><button class="st-close" id="aClose">✕</button></div>
+    <div class="hint" style="padding:0 2px 6px">支持 OpenAI 兼容接口（OpenAI、DeepSeek、通义、Kimi、本地 Ollama 等）。Key 只存本机。</div>
+    <div class="form-label">接口地址（Base URL）</div>
+    <div class="field" style="height:46px"><input id="aiBase" placeholder="https://api.openai.com/v1" value="${esc(cfg.baseUrl || '')}"></div>
+    <div class="form-label">API Key</div>
+    <div class="field" style="height:46px"><input id="aiKey" type="password" placeholder="sk-..." value="${esc(cfg.key || '')}" autocomplete="off"></div>
+    <div class="form-label">模型名</div>
+    <div class="field" style="height:46px"><input id="aiModel" placeholder="gpt-4o-mini / deepseek-chat" value="${esc(cfg.model || '')}"></div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="aiTest" style="flex:1">测试连接</button>
+      <button class="btn-primary" id="aiSave" style="flex:1">保存</button>
+    </div>
+  `);
+  $('#aClose').onclick = closeSheet;
+  $('#aiSave').onclick = async () => {
+    Store.settings.ai = {
+      enabled: true,
+      baseUrl: ($('#aiBase').value || '').trim() || 'https://api.openai.com/v1',
+      key: ($('#aiKey').value || '').trim(),
+      model: ($('#aiModel').value || '').trim() || 'gpt-4o-mini'
+    };
+    await Store.flushSettings();
+    closeSheet(); toast('已保存');
+    if (state.tab === 'ai') renderAI();
+    if (state.tab === 'settings') renderSettings();
+  };
+  $('#aiTest').onclick = async () => {
+    const base = (($('#aiBase').value || '').trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const key = ($('#aiKey').value || '').trim();
+    const model = ($('#aiModel').value || '').trim() || 'gpt-4o-mini';
+    if (!key) { toast('先填 API Key'); return; }
+    const btn = $('#aiTest');
+    btn.textContent = '测试中…'; btn.disabled = true;
+    try {
+      const res = await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: '只回复：好' }], max_tokens: 5 })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      btn.textContent = '✓ 连接成功';
+      setTimeout(() => { btn.textContent = '测试连接'; btn.disabled = false; }, 1800);
+    } catch (e) {
+      btn.textContent = '连接失败';
+      toast('连接失败：' + (e.message || '网络错误') + '（可能是 CORS 或 Key 错误）', 3200);
+      setTimeout(() => { btn.textContent = '测试连接'; btn.disabled = false; }, 2200);
+    }
+  };
+}
+
+/* ---------- 使用说明 ---------- */
+function openGuide() {
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>使用说明</span><button class="st-close" id="gdClose">✕</button></div>
+    <div style="font-size:14px;line-height:1.85;color:var(--ink-2)">
+      <p><b style="color:var(--ink)">① 数据存在哪里？</b><br>存在这台手机的浏览器本地数据库（IndexedDB），APP 不联网、不上传。关掉后台、重启手机都不会丢。</p>
+      <p><b style="color:var(--ink)">② 什么情况会丢？</b><br>删除 App/清除浏览器数据/换手机。所以请定期在「我的 → 导出备份」存一份 json 到网盘或电脑；换手机时导入即可。<b style="color:var(--ink)">只要备份文件在，数据就永远在。</b></p>
+      <p><b style="color:var(--ink)">③ 装到手机主屏幕</b><br>iPhone：Safari 打开 → 底部分享按钮 → “添加到主屏幕”。<br>安卓：Chrome/夸克/系统浏览器打开 → 菜单 → “添加到桌面/主屏幕”。</p>
+      <p><b style="color:var(--ink)">④ 记账小技巧</b><br>金额输入后直接按键盘“完成/前往”就能保存；备注填“鸭腿饭”这类具体内容，方便以后按店铺、按标签统计。店铺填了之后，统计页会有「常去的店」排行。</p>
+      <p><b style="color:var(--ink)">⑤ AI 助手</b><br>在「我的 → AI 配置」填 OpenAI 兼容接口的 Base URL、Key、模型名即可。之后可以问“这个月午饭花了多少”“哪家店去得最多”。</p>
+    </div>
+    <div class="sheet-actions"><button class="btn-primary" id="gdOk">知道了</button></div>
+  `);
+  $('#gdClose').onclick = closeSheet;
+  $('#gdOk').onclick = closeSheet;
+}
+
+function openClearConfirm() {
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>清除全部数据</span><button class="st-close" id="clClose">✕</button></div>
+    <div class="hint" style="padding:0 2px 10px;font-size:13.5px">会删除本机全部 ${Store.records.length} 条记录和自定义分类，无法恢复。<br>建议先「导出备份」。</div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="clCancel" style="flex:1">取消</button>
+      <button class="btn-danger-ghost" id="clOk" style="flex:1">确认清除</button>
+    </div>
+  `);
+  $('#clClose').onclick = closeSheet;
+  $('#clCancel').onclick = closeSheet;
+  $('#clOk').onclick = async () => {
+    const btn = $('#clOk');
+    if (btn.dataset.arm !== '1') {
+      btn.dataset.arm = '1'; btn.textContent = '真的清除？再点一次';
+      return;
+    }
+    Store.records = [];
+    await Store.flushRecords();
+    if (Store.mode === 'idb' && Store.db) { try { await Store.idbClear('kv'); } catch (e) {} }
+    Store.categories = DEFAULT_CATS.slice();
+    await Store.flushCats();
+    await Store.flushSettings();
+    closeSheet(); toast('已清空'); renderAll(); renderSettings();
+  };
+}
+
+/* ---------- 事件绑定 & 启动 ---------- */
+function bindEvents() {
+  $$('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $('#linkToList').addEventListener('click', () => switchTab('list'));
+  $('#btnAi').addEventListener('click', () => {
+    if (state.tab === 'ai') { switchTab(state.prevTab || 'home'); return; }
+    state.prevTab = state.tab;
+    switchTab('ai');
+  });
+  $('#aiBack').addEventListener('click', () => switchTab(state.prevTab || 'home'));
+  $('#aiCfgBtn').addEventListener('click', openAISettings);
+
+  // 表单
+  $('#btnSave').addEventListener('click', saveEntry);
+  $('#inpAmount').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
+  $('#inpNote').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
+  $('#inpShop').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } });
+  $('#btnTime').addEventListener('click', () => {
+    $('#timeEdit').classList.toggle('show');
+    if ($('#timeEdit').classList.contains('show')) {
+      $('#inpDate').value = state.form.date || D.today();
+      $('#inpTime').value = state.form.time || D.nowHM();
+    }
+  });
+  $('#inpDate').addEventListener('change', () => {
+    state.form.date = $('#inpDate').value || D.today();
+    state.form.dateMode = 'custom';
+    syncTimeLabel();
+  });
+  $('#inpTime').addEventListener('change', () => {
+    state.form.time = $('#inpTime').value || D.nowHM();
+    state.form.touchedTime = true;
+    syncTimeLabel();
+  });
+
+  // 明细
+  $('#btnPrevMonth').addEventListener('click', () => {
+    state.detailMonth = D.addMonths(state.detailMonth + '-01', -1).slice(0, 7);
+    renderListBody();
+  });
+  $('#btnNextMonth').addEventListener('click', () => {
+    state.detailMonth = D.addMonths(state.detailMonth + '-01', 1).slice(0, 7);
+    renderListBody();
+  });
+  $('#inpSearch').addEventListener('input', e => { state.detailQuery = e.target.value; renderListBody(); });
+
+  // 统计
+  $('#rangeSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    state.range = b.dataset.v;
+    $$('#rangeSeg button').forEach(x => x.classList.toggle('on', x === b));
+    renderStatCatChips();
+    renderStats();
+  });
+  $('#statCatChips').addEventListener('click', e => {
+    if (e.target.closest('#csBtn')) {
+      openSheet(`
+        <div class="sheet-grab"></div>
+        <div class="sheet-title"><span>选择统计区间</span><button class="st-close" id="csClose">✕</button></div>
+        <div class="field-row"><label class="field"><span class="fico">起</span><input type="date" id="csStart" value="${state.customStart}"></label></div>
+        <div class="field-row"><label class="field"><span class="fico">止</span><input type="date" id="csEnd" value="${state.customEnd}"></label></div>
+        <div class="sheet-actions"><button class="btn-primary" id="csOk">确定</button></div>
+      `);
+      $('#csClose').onclick = closeSheet;
+      $('#csOk').onclick = () => {
+        state.customStart = $('#csStart').value || state.customStart;
+        state.customEnd = $('#csEnd').value || state.customEnd;
+        closeSheet(); renderStats();
+      };
+    }
+  });
+
+  // 导入
+  const fi = document.createElement('input');
+  fi.type = 'file'; fi.accept = '.json,application/json'; fi.id = 'fileImport';
+  fi.style.display = 'none';
+  document.body.appendChild(fi);
+  fi.addEventListener('change', () => { handleImport(fi.files && fi.files[0]); fi.value = ''; });
+
+  // 日期变更时刷新"今天"
+  setInterval(() => {
+    if (D.today() !== state._day) { state._day = D.today(); renderAll(); }
+  }, 60000);
+  state._day = D.today();
+
+  let rzTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(() => { if (state.tab === 'stats') renderStats(); }, 220);
+  });
+}
+
+async function boot() {
+  await Store.init();
+  state.form.cat = guessCat();
+  state.form.time = D.nowHM();
+  $('#inpDate').value = state.form.date;
+  $('#inpTime').value = state.form.time;
+  state.customStart = D.monthStart(D.today());
+  state.customEnd = D.today();
+  bindEvents();
+  renderCatChips();
+  renderHero();
+  renderTodayList();
+  renderQuickNotes();
+  syncTimeLabel();
+  renderListCatChips();
+  renderListBody();
+  renderStatCatChips();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+boot();
+
+/* ---------- 自检模式（?selftest=1） ---------- */
+if (/[?&]selftest=1/.test(location.search)) {
+  setTimeout(async () => {
+    const out = [];
+    const ok = (name, cond, extra) => out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra ? ' :: ' + extra : ''));
+    ok('日期加法', D.addDays('2026-12-31', 1) === '2027-01-01');
+    ok('周起点(周六)', D.weekStart('2026-12-12') === '2026-12-07', D.weekStart('2026-12-12'));
+    ok('月末', D.monthEnd('2026-02-10') === '2026-02-28', D.monthEnd('2026-02-10'));
+    ok('金额格式1', money(13.68) === '13.68');
+    ok('金额格式2', money(32.4) === '32.4');
+    ok('金额格式3', money(30) === '30');
+    ok('天数', D.diffDays('2026-12-01', '2026-12-12') === 11);
+    ok('存储模式', true, Store.mode);
+    ok('分类数', Store.categories.length >= 8, Store.categories.length);
+    ok('图表态', typeof drawTrend === 'function');
+    ok('存储读写', await (async () => {
+      const id = 'selftest_' + Date.now();
+      await Store.putRecord({ id, date: D.today(), time: '12:00', amount: 1.11, cat: 'lunch', note: '自检', shop: '测试店', created: Date.now(), updated: Date.now() });
+      const found = Store.records.some(r => r.id === id);
+      await Store.delRecord(id);
+      return found && !Store.records.some(r => r.id === id);
+    })());
+    const box = document.createElement('pre');
+    box.id = 'selftest-out';
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;color:#111;font-size:12px;padding:16px;overflow:auto;white-space:pre-wrap';
+    box.textContent = out.join('\n');
+    document.body.appendChild(box);
+  }, 600);
+}
+</script>
+</body>
+</html>
