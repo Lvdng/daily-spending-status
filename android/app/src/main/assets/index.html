@@ -411,6 +411,30 @@ body{background-image:none!important}
 .ac-item .ac-v{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .ac-item .ac-n{font-size:11.5px; color:var(--ink-3); flex:0 0 auto}
 
+/* AI 页：头部常驻 */
+body.ai-mode .topbar{display:none}
+.ai-top{position:sticky; top:0; z-index:45; background:var(--bg); margin:0 -16px; padding:calc(8px + env(safe-area-inset-top)) 16px 8px; border-bottom:1px solid var(--line)}
+.ai-more{font-size:19px; line-height:1; padding:0 8px; letter-spacing:1px}
+body.ai-mode #view-ai{padding-bottom:10px}
+.ai-view{padding-bottom:104px}
+.ai-bubble{cursor:pointer}
+
+/* Markdown 渲染 */
+.ai-bubble .md-p{margin:0}
+.ai-bubble .md-gap{height:7px}
+.ai-bubble .md-h{font-weight:700; margin:9px 0 3px; line-height:1.4}
+.ai-bubble .md-h1,.ai-bubble .md-h2{font-size:15.5px}
+.ai-bubble .md-h3,.ai-bubble .md-h4{font-size:14.5px}
+.ai-bubble .md-ul,.ai-bubble .md-ol{margin:4px 0; padding-left:19px}
+.ai-bubble .md-ul li,.ai-bubble .md-ol li{margin:2px 0}
+.ai-bubble .md-code{background:var(--card-2); border:1px solid var(--line); border-radius:4px; padding:1px 4px; font-size:12.5px; font-family:ui-monospace,Menlo,Consolas,monospace}
+.ai-bubble .md-pre{background:var(--card-2); border:1px solid var(--line); border-radius:8px; padding:10px; overflow-x:auto; margin:6px 0; font-size:12.5px; line-height:1.5}
+.ai-bubble .md-pre code{font-family:ui-monospace,Menlo,Consolas,monospace; white-space:pre}
+.ai-bubble a{color:var(--accent); text-decoration:underline}
+.ai-bubble b{font-weight:700}
+.ai-bubble i{font-style:italic}
+.ai-bubble .md-quote{border-left:3px solid var(--line); padding-left:10px; color:var(--ink-2); margin:4px 0}
+
 </style>
 </head>
 <body>
@@ -509,8 +533,8 @@ body{background-image:none!important}
     <div class="wrap">
       <div class="ai-top">
         <button id="aiBack" class="ai-back">‹ 返回</button>
-        <span class="ai-title">✨ AI 助手</span>
-        <button id="aiCfgBtn" class="ai-back" style="text-align:right">设置</button>
+        <span class="ai-title">AI 助手</span>
+        <button id="aiMore" class="ai-back ai-more">⋯</button>
       </div>
       <div class="ai-view" id="aiBody"></div>
     </div>
@@ -1057,7 +1081,7 @@ function renderListBody() {
 }
 
 /* ---------- 编辑 / 删除弹层 ---------- */
-let sheetEl = null, maskEl = null;
+let sheetEl = null, maskEl = null, sheetSeq = 0;
 function ensureSheet() {
   if (sheetEl) return;
   maskEl = document.createElement('div');
@@ -1072,10 +1096,12 @@ function closeSheet() {
   if (!sheetEl) return;
   sheetEl.classList.remove('show');
   maskEl.classList.remove('show');
-  setTimeout(() => { if (sheetEl) sheetEl.innerHTML = ''; }, 280);
+  const seq = ++sheetSeq;
+  setTimeout(() => { if (sheetEl && seq === sheetSeq) sheetEl.innerHTML = ''; }, 280);
 }
 function openSheet(html) {
   ensureSheet();
+  ++sheetSeq;
   sheetEl.innerHTML = html;
   requestAnimationFrame(() => {
     maskEl.classList.add('show');
@@ -1567,8 +1593,8 @@ function renderSettings() {
     <div class="ver">日日账 v1.0 · 单文件离线版<br>数据只存在你自己的手机上，不上传任何服务器</div>
   `;
 
-  $('#btnExportJson').onclick = exportJSON;
-  $('#btnExportCsv').onclick = exportCSV;
+  $('#btnExportJson').onclick = () => confirmExport('json');
+  $('#btnExportCsv').onclick = () => confirmExport('csv');
   $('#btnImport').onclick = () => $('#fileImport').click();
   $('#btnCats').onclick = openCatManager;
   $('#btnAI').onclick = openAISettings;
@@ -1766,6 +1792,160 @@ function buildAIContext() {
   return lines.join('\n');
 }
 
+/* ---------- Markdown 轻量渲染 ---------- */
+function inlineMd(text) {
+  let s = esc(text);
+  s = s.replace(/`([^`]+)`/g, '<code class="md-code">$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  s = s.replace(/__([^_]+)__/g, '<b>$1</b>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+  s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+
+function mdToHtml(src) {
+  const lines = String(src == null ? '' : src).split('\n');
+  const out = [];
+  let inCode = false, codeBuf = [], listType = null;
+  const closeList = () => { if (listType) { out.push('</' + listType + '>'); listType = null; } };
+
+  lines.forEach(raw => {
+    if (/^\s*```/.test(raw)) {
+      if (inCode) {
+        out.push('<pre class="md-pre"><code>' + esc(codeBuf.join('\n')) + '</code></pre>');
+        codeBuf = []; inCode = false;
+      } else {
+        closeList(); inCode = true;
+      }
+      return;
+    }
+    if (inCode) { codeBuf.push(raw); return; }
+
+    const line = raw.replace(/\s+$/, '');
+    const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (ul) {
+      if (listType !== 'ul') { closeList(); out.push('<ul class="md-ul">'); listType = 'ul'; }
+      out.push('<li>' + inlineMd(ul[1]) + '</li>');
+      return;
+    }
+    if (ol) {
+      if (listType !== 'ol') { closeList(); out.push('<ol class="md-ol">'); listType = 'ol'; }
+      out.push('<li>' + inlineMd(ol[1]) + '</li>');
+      return;
+    }
+    closeList();
+
+    const quote = line.match(/^>\s?(.*)$/);
+    if (quote) { out.push('<div class="md-quote">' + inlineMd(quote[1]) + '</div>'); return; }
+
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      const lv = Math.min(h[1].length, 4);
+      out.push('<div class="md-h md-h' + lv + '">' + inlineMd(h[2]) + '</div>');
+      return;
+    }
+    if (!line.trim()) { out.push('<div class="md-gap"></div>'); return; }
+    out.push('<div class="md-p">' + inlineMd(line) + '</div>');
+  });
+
+  if (inCode) out.push('<pre class="md-pre"><code>' + esc(codeBuf.join('\n')) + '</code></pre>');
+  closeList();
+  return out.join('') || '<div class="md-p"></div>';
+}
+
+/* ---------- 聊天消息操作 ---------- */
+function openMsgActions(i) {
+  const m = state.aiMessages[i];
+  if (!m) return;
+  const preview = String(m.content || '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/gm, '').slice(0, 200);
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>这条消息</span><button class="st-close" id="maClose">✕</button></div>
+    <div class="hint" style="max-height:140px;overflow:auto;background:var(--card-2);border-radius:8px;padding:10px">${esc(preview)}</div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="maCopy" style="flex:1">复制</button>
+      <button class="btn-danger-ghost" id="maDel" style="flex:1">删除</button>
+    </div>
+  `);
+  $('#maClose').onclick = closeSheet;
+  $('#maCopy').onclick = () => {
+    const doToast = () => { closeSheet(); toast('已复制'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(m.content).then(doToast).catch(doToast);
+      } else {
+        const t = document.createElement('textarea');
+        t.value = m.content; document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove(); doToast();
+      }
+    } catch (e) { toast('复制失败'); }
+  };
+  $('#maDel').onclick = () => {
+    state.aiMessages.splice(i, 1);
+    closeSheet(); renderAI(); toast('已删除这条');
+  };
+}
+
+function clearAIChat() {
+  const n = state.aiMessages.length;
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>清空对话</span><button class="st-close" id="ccClose">✕</button></div>
+    <div class="hint">会删除当前对话里的 <b style="color:var(--ink)">${n}</b> 条消息。你的记账数据不受影响。</div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="ccCancel" style="flex:1">取消</button>
+      <button class="btn-danger-ghost" id="ccOk" style="flex:1">清空</button>
+    </div>
+  `);
+  $('#ccClose').onclick = closeSheet;
+  $('#ccCancel').onclick = closeSheet;
+  $('#ccOk').onclick = () => {
+    state.aiMessages = [];
+    closeSheet(); renderAI(); toast('对话已清空');
+  };
+}
+
+function openAIMenu() {
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>AI 助手</span><button class="st-close" id="amClose">✕</button></div>
+    <button class="set-row" id="amClear">
+      <span class="set-ico">🧹</span>
+      <span class="set-main"><span class="set-title">清空对话</span><span class="set-sub">只删聊天记录，不动记账数据</span></span>
+    </button>
+    <button class="set-row" id="amCfg">
+      <span class="set-ico">⚙️</span>
+      <span class="set-main"><span class="set-title">AI 设置</span><span class="set-sub">接口地址、Key、模型</span></span>
+    </button>
+  `);
+  $('#amClose').onclick = closeSheet;
+  $('#amClear').onclick = () => { closeSheet(); setTimeout(clearAIChat, 260); };
+  $('#amCfg').onclick = () => { closeSheet(); setTimeout(openAISettings, 260); };
+}
+
+/* ---------- 导出二次确认 ---------- */
+function confirmExport(kind) {
+  const isJson = kind === 'json';
+  openSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-title"><span>${isJson ? '导出备份' : '导出表格'}</span><button class="st-close" id="ceClose">✕</button></div>
+    <div class="hint">${isJson
+      ? '会生成一个 .json 备份文件，存到手机「下载/日日账」文件夹，可用于换手机或恢复。'
+      : '会生成一个 .csv 表格，可用 Excel / WPS 打开。'}<br>当前共 <b style="color:var(--ink)">${Store.records.length}</b> 条记录。</div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="ceCancel" style="flex:1">取消</button>
+      <button class="btn-primary" id="ceOk" style="flex:1">确认导出</button>
+    </div>
+  `);
+  $('#ceClose').onclick = closeSheet;
+  $('#ceCancel').onclick = closeSheet;
+  $('#ceOk').onclick = () => {
+    closeSheet();
+    setTimeout(() => { isJson ? exportJSON() : exportCSV(); }, 120);
+  };
+}
+
 function renderAI() {
   const body = $('#aiBody');
   const cfg = Store.settings.ai || {};
@@ -1792,9 +1972,9 @@ function renderAI() {
         <button data-q="帮我看看哪些地方可以省一点">哪里可以省一点</button>
       </div></div>`;
   } else {
-    list = msgs.map(m => `<div class="ai-msg ${m.role === 'user' ? 'user' : ''}">
+    list = msgs.map((m, i) => `<div class="ai-msg ${m.role === 'user' ? 'user' : ''}">
       ${m.role === 'user' ? '' : '<div class="ai-avatar">✨</div>'}
-      <div class="ai-bubble">${m.role === 'user' ? esc(m.content) : m.html || esc(m.content)}</div>
+      <div class="ai-bubble" data-i="${i}">${m.role === 'user' ? esc(m.content) : mdToHtml(m.content)}</div>
     </div>`).join('');
   }
   body.innerHTML = list + `
@@ -1810,6 +1990,9 @@ function renderAI() {
   });
   btn.onclick = sendAI;
   $$('.sugg button', body).forEach(b => b.addEventListener('click', () => { ta.value = b.dataset.q; sendAI(); }));
+  $$('.ai-bubble[data-i]', body).forEach(b => {
+    b.addEventListener('click', () => openMsgActions(Number(b.getAttribute('data-i'))));
+  });
   scrollAIToBottom();
 }
 
@@ -1973,7 +2156,7 @@ function bindEvents() {
     switchTab('ai');
   });
   $('#aiBack').addEventListener('click', () => switchTab(state.prevTab || 'home'));
-  $('#aiCfgBtn').addEventListener('click', openAISettings);
+  $('#aiMore').addEventListener('click', openAIMenu);
 
   // 表单
   $('#btnSave').addEventListener('click', saveEntry);
