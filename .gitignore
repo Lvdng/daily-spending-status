@@ -1,0 +1,5 @@
+# 本地预览与二维码，不上传
+预览-*.png
+扫码打开-局域网.png
+.DS_Store
+Thumbs.db
