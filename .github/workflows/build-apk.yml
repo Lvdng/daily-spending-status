@@ -1,0 +1,54 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build release APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ririzhang-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 日日账 v1.0.${{ github.run_number }}
+          files: android/app/build/outputs/apk/release/app-release.apk
+          body: |
+            日日账安卓安装包。
+
+            - 原生 WebView 外壳，页面和逻辑打包在安装包内，断网可用
+            - 数据保存在 App 私有目录，不卸载就一直在
+            - 界面顶部不会出现浏览器地址栏
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
