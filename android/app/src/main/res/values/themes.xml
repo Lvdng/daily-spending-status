@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Ririzhang" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#EEF6F1</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#EEF6F1</item>
+    </style>
+</resources>
