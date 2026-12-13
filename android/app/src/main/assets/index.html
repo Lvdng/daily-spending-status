@@ -434,6 +434,12 @@ body.ai-mode #view-ai{padding-bottom:10px}
 .ai-bubble b{font-weight:700}
 .ai-bubble i{font-style:italic}
 .ai-bubble .md-quote{border-left:3px solid var(--line); padding-left:10px; color:var(--ink-2); margin:4px 0}
+.ai-bubble.ai-err{background:#fff8f6;border:1px solid #f0d8d1}
+.ai-err-title{font-weight:650;margin-bottom:6px;color:#a3402b}
+.ai-err-msg{font-size:12.5px;line-height:1.65;color:var(--ink-2);word-break:break-word}
+.ai-err-btns{display:flex;gap:8px;margin-top:10px}
+.mini-btn{height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.mini-btn.mini-primary{background:#137a4f;color:#fff;border-color:#137a4f}
 
 </style>
 </head>
@@ -789,7 +795,8 @@ const state = {
   customEnd: D.today(),
   statCat: 'all',
   editingId: null,
-  aiMessages: []
+  aiMessages: [],
+  aiError: null
 };
 
 /* ---------- toast ---------- */
@@ -1768,27 +1775,37 @@ function openCatEditor(id) {
 /* ---------- AI ---------- */
 function buildAIContext() {
   const today = D.today();
-  const recs = Store.records;
+  const recs = Store.records.slice().sort((a, b) => byTime(a, b));
   if (!recs.length) return '（用户还没有任何记录）';
   const lines = [];
   const total = recs.reduce((s, r) => s + r.amount, 0);
-  lines.push(`总记录 ${recs.length} 笔，累计 ¥${money(total)}。今天 ${today}。`);
+  const first = recs[0].date;
+  const span = D.diffDays(first, today) + 1;
+  lines.push(`共 ${recs.length} 笔，累计 ¥${money(total)}。首笔记录 ${first}，最近一笔 ${recs[recs.length - 1].date}，从首笔到今天共 ${span} 天，按此跨度平均每天 ¥${money(total / span)}。今天 ${today}（${'日一二三四五六'[D.fromStr(today).getDay()]}）。`);
+
   const byMonth = {};
   recs.forEach(r => { const m = r.date.slice(0, 7); byMonth[m] = (byMonth[m] || 0) + r.amount; });
-  lines.push('按月花费：' + Object.keys(byMonth).sort().slice(-6).map(m => m + ' ¥' + money(byMonth[m])).join('；'));
+  lines.push('按月：' + Object.keys(byMonth).sort().map(m => m + ' ¥' + money(byMonth[m])).join('；'));
+
   const byCat = {};
   recs.forEach(r => { const o = byCat[r.cat] = byCat[r.cat] || { v: 0, n: 0 }; o.v += r.amount; o.n++; });
   lines.push('按分类：' + Object.entries(byCat).sort((a, b) => b[1].v - a[1].v).map(([k, o]) => Store.cat(k).name + ' ¥' + money(o.v) + '(' + o.n + '笔)').join('；'));
+
   const r7 = recs.filter(r => r.date >= D.addDays(today, -6));
   const r30 = recs.filter(r => r.date >= D.addDays(today, -29));
   lines.push(`近7天 ¥${money(r7.reduce((s, r) => s + r.amount, 0))}（${r7.length}笔）；近30天 ¥${money(r30.reduce((s, r) => s + r.amount, 0))}（${r30.length}笔）。`);
+
   const byShop = {};
   recs.forEach(r => { const k = (r.shop || '').trim(); if (!k) return; const o = byShop[k] = byShop[k] || { n: 0, v: 0 }; o.n++; o.v += r.amount; });
-  const shopArr = Object.entries(byShop).sort((a, b) => b[1].n - a[1].n).slice(0, 10);
-  if (shopArr.length) lines.push('常去店铺：' + shopArr.map(([k, o]) => k + ' ' + o.n + '次 ¥' + money(o.v)).join('；'));
-  const last = recs.slice().sort((a, b) => byTime(b, a)).slice(0, 60);
-  lines.push('最近明细（日期 时间 分类 备注 店铺 金额）：');
-  lines.push(last.map(r => `${r.date} ${r.time} ${Store.cat(r.cat).name} ${r.note || '-'} ${r.shop || '-'} ¥${money(r.amount)}`).join('\n'));
+  const shopArr = Object.entries(byShop).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
+  if (shopArr.length) lines.push('店铺排行：' + shopArr.map(([k, o]) => k + ' ' + o.n + '次 ¥' + money(o.v)).join('；'));
+
+  const big = recs.slice().sort((a, b) => b.amount - a.amount).slice(0, 5);
+  lines.push('金额最大的5笔：' + big.map(r => `${r.date} ${r.note || Store.cat(r.cat).name}${r.shop ? '/' + r.shop : ''} ¥${money(r.amount)}`).join('；'));
+
+  const detail = recs.length > 200 ? recs.slice(-120) : recs;
+  lines.push('逐笔明细（日期 时间 分类 备注 店铺 金额）：');
+  lines.push(detail.map(r => `${r.date} ${r.time} ${Store.cat(r.cat).name} ${r.note || '-'} ${r.shop || '-'} ¥${money(r.amount)}`).join('\n'));
   return lines.join('\n');
 }
 
@@ -1977,7 +1994,16 @@ function renderAI() {
       <div class="ai-bubble" data-i="${i}">${m.role === 'user' ? esc(m.content) : mdToHtml(m.content)}</div>
     </div>`).join('');
   }
-  body.innerHTML = list + `
+  const errHTML = state.aiError ? `<div class="ai-msg"><div class="ai-avatar">✨</div>
+    <div class="ai-bubble ai-err">
+      <div class="ai-err-title">这次没答上来</div>
+      <div class="ai-err-msg">${esc(state.aiError.msg)}</div>
+      <div class="ai-err-btns">
+        <button class="mini-btn" id="aiRetry">重试</button>
+        <button class="mini-btn mini-primary" id="aiLocal">本地算一下</button>
+      </div>
+    </div></div>` : '';
+  body.innerHTML = list + errHTML + `
     <div class="ai-inputbar"><div class="inner">
       <textarea id="aiInput" rows="1" placeholder="问问你的账本…"></textarea>
       <button class="ai-send" id="aiSend">↑</button>
@@ -1988,7 +2014,19 @@ function renderAI() {
   ta.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendAI(); }
   });
-  btn.onclick = sendAI;
+  btn.onclick = () => sendAI();
+  if ($('#aiRetry')) $('#aiRetry').onclick = () => {
+    const q = state.aiError && state.aiError.q;
+    state.aiError = null;
+    if (q) sendAI(q); else renderAI();
+  };
+  if ($('#aiLocal')) $('#aiLocal').onclick = () => {
+    const q = state.aiError && state.aiError.q;
+    state.aiError = null;
+    if (!q) { renderAI(); return; }
+    state.aiMessages.push({ role: 'assistant', content: '本地计算（没走 AI）：\n\n' + localAnswer(q) });
+    renderAI();
+  };
   $$('.sugg button', body).forEach(b => b.addEventListener('click', () => { ta.value = b.dataset.q; sendAI(); }));
   $$('.ai-bubble[data-i]', body).forEach(b => {
     b.addEventListener('click', () => openMsgActions(Number(b.getAttribute('data-i'))));
@@ -2000,14 +2038,129 @@ function scrollAIToBottom() {
   requestAnimationFrame(() => { window.scrollTo({ top: document.body.scrollHeight }); });
 }
 
-async function sendAI() {
+/* 从模型响应里稳妥取出文本，兼容推理模型 / 数组内容 */
+function pickContent(data) {
+  const ch = data && data.choices && data.choices[0];
+  if (!ch) {
+    const msg = (data && data.error && (data.error.message || data.error.type)) || '';
+    return { text: '', finish: '', reason: msg || '响应里没有 choices' };
+  }
+  const m = ch.message || {};
+  let t = m.content;
+  if (Array.isArray(t)) t = t.map(p => typeof p === 'string' ? p : ((p && p.text) || '')).join('');
+  if (typeof t !== 'string') t = '';
+  if (!t.trim() && typeof m.reasoning_content === 'string') t = m.reasoning_content;
+  if (!t.trim() && typeof ch.text === 'string') t = ch.text;
+  return { text: String(t || '').trim(), finish: ch.finish_reason || '', reason: '' };
+}
+
+async function askAI(cfg, messages, maxTokens) {
+  const base = String(cfg.baseUrl || '').replace(/\/+$/, '');
+  const res = await fetch(base + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+    body: JSON.stringify({ model: cfg.model || 'gpt-4o-mini', messages, temperature: 0.3, max_tokens: maxTokens })
+  });
+  const raw = await res.text().catch(() => '');
+  if (!res.ok) {
+    let m = raw;
+    try { const j = JSON.parse(raw); m = (j.error && (j.error.message || j.error.type)) || raw; } catch (e) {}
+    throw new Error('接口 ' + res.status + (m ? '：' + String(m).slice(0, 160) : ''));
+  }
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { throw new Error('返回的不是合法 JSON，可能被网关拦截了'); }
+  return pickContent(data);
+}
+
+/* 本地兜底：不联网也能按常见问法算出来 */
+function localAnswer(q) {
+  const today = D.today();
+  const recs = Store.records.slice().sort(byTime);
+  if (!recs.length) return '现在还没有任何记录，先去「记一笔」记一笔吧。';
+  const S = String(q || '');
+  const sum = a => a.reduce((s, r) => s + r.amount, 0);
+  const fm = v => '¥' + money(v);
+  const total = sum(recs);
+  const first = recs[0].date;
+  const span = D.diffDays(first, today) + 1;
+
+  const alias = {
+    lunch: ['午饭', '中午', '午餐', '中饭'],
+    dinner: ['晚饭', '晚餐', '晚上吃'],
+    breakfast: ['早饭', '早餐', '早上吃'],
+    snack: ['零食', '奶茶', '夜宵', '小吃'],
+    daily: ['日用', '超市', '生活用品', '生活'],
+    transport: ['交通', '打车', '地铁', '公交'],
+    fun: ['娱乐', '电影'],
+    other: ['房租', '押金', '水电']
+  };
+  let cat = Store.categories.find(c => S.includes(c.name));
+  if (!cat) {
+    for (const c of Store.categories) {
+      const ws = alias[c.id] || [];
+      if (ws.some(w => S.includes(w))) { cat = c; break; }
+    }
+  }
+  const shops = [...new Set(recs.map(r => (r.shop || '').trim()).filter(Boolean))];
+  const shopHit = shops.find(sh => sh.length >= 2 && S.includes(sh));
+
+  if (/平均|日均|每天/.test(S) && /多少|花|消费|算/.test(S)) {
+    let t = `从第一笔 ${first} 到今天 ${today}，共 ${span} 天，累计 ${fm(total)}，平均每天 ${fm(total / span)}。`;
+    const days = new Set(recs.map(r => r.date)).size;
+    t += `\n其中真正有记账的是 ${days} 天，只按这些天算，平均每天 ${fm(total / days)}。`;
+    if (/押金|押一付一/.test(S)) t += `\n\n关于押金：你说的 1400 里 700 是押金、不算消费。想让 AI 以后都按这个口径算，去「AI 设置 → 统计口径」写一句「房租押一付一共 1400，其中 700 是押金不计入消费」，之后每次回答都会自动扣掉。`;
+    return t;
+  }
+
+  if (shopHit) {
+    const rs = recs.filter(r => (r.shop || '').trim() === shopHit);
+    return `${shopHit}：一共 ${rs.length} 次，合计 ${fm(sum(rs))}，平均每次 ${fm(sum(rs) / rs.length)}。\n最近几次：` + rs.slice(-4).reverse().map(r => `${r.date.slice(5)} ${r.time} ${r.note || '—'} ${fm(r.amount)}`).join('；');
+  }
+
+  if (/哪家|店铺|商家|店/.test(S) && /最多|最常|排行|常去|次数/.test(S)) {
+    const by = {};
+    recs.forEach(r => { const k = (r.shop || '').trim(); if (!k) return; const o = by[k] = by[k] || { n: 0, v: 0 }; o.n++; o.v += r.amount; });
+    const arr = Object.entries(by).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+    if (!arr.length) return '记录里还没填过店铺名，填了之后就能按店铺统计次数和金额了。';
+    return '店铺排行：\n' + arr.map(([k, o], i) => `${i + 1}. ${k} — ${o.n} 次，${fm(o.v)}`).join('\n');
+  }
+
+  const mHit = S.match(/(\d{1,2})\s*月/) || (/这个月|本月|这月/.test(S) ? [null, String(D.fromStr(today).getMonth() + 1)] : null);
+  if (mHit) {
+    const mm = String(Number(mHit[1])).padStart(2, '0');
+    const ym = today.slice(0, 4) + '-' + mm;
+    const rs = recs.filter(r => r.date.slice(0, 7) === ym);
+    if (!rs.length) return `${Number(mm)} 月还没有记录。`;
+    const v = sum(rs);
+    const d = new Set(rs.map(r => r.date)).size;
+    const top = rs.slice().sort((a, b) => b.amount - a.amount)[0];
+    return `${Number(mm)} 月：${rs.length} 笔，合计 ${fm(v)}；有记账的 ${d} 天，平均每天 ${fm(v / d)}。\n最大一笔：${top.date.slice(5)} ${top.note || Store.cat(top.cat).name} ${fm(top.amount)}。`;
+  }
+
+  if (cat) {
+    const rs = recs.filter(r => r.cat === cat.id);
+    if (!rs.length) return `「${cat.name}」这个分类还没有记录。`;
+    const v = sum(rs);
+    const days = new Set(rs.map(r => r.date)).size;
+    return `${cat.name}：${rs.length} 笔，合计 ${fm(v)}，平均每笔 ${fm(v / rs.length)}，分布在 ${days} 天里。`;
+  }
+
+  const cats = {};
+  recs.forEach(r => { cats[r.cat] = (cats[r.cat] || 0) + r.amount; });
+  const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `共 ${recs.length} 笔，累计 ${fm(total)}，跨度 ${span} 天，平均每天 ${fm(total / span)}。\n花得最多的几类：\n` +
+    top.map(([k, v]) => `· ${Store.cat(k).name} ${fm(v)}（占 ${Math.round(v / total * 100)}%）`).join('\n') +
+    `\n\n可以问我：这个月花了多少 / 午饭平均多少 / 哪家店去得最多。`;
+}
+
+async function sendAI(forced) {
   const ta = $('#aiInput');
-  if (!ta) return;
-  const q = (ta.value || '').trim();
+  const q = (typeof forced === 'string' ? forced : (ta ? ta.value : '') || '').trim();
   if (!q) return;
   const cfg = Store.settings.ai;
   if (!cfg.key) { toast('先配置 API Key'); return; }
-  ta.value = ''; ta.style.height = 'auto';
+  if (ta) { ta.value = ''; ta.style.height = 'auto'; }
+  state.aiError = null;
   state.aiMessages.push({ role: 'user', content: q });
   renderAI();
   const body = $('#aiBody');
@@ -2017,32 +2170,33 @@ async function sendAI() {
   body.insertBefore(ph, body.querySelector('.ai-inputbar'));
   scrollAIToBottom();
 
-  const sys = `你是「日日账」App 里的私人记账助手。请只根据下面提供的用户真实记账数据回答，不要编造数据里没有的数字；如果数据不足以回答，就直接说明。回答用简体中文，口语化、简洁；涉及金额保留两位小数；需要罗列时用短列表。\n\n【用户记账数据】\n${buildAIContext()}`;
+  const memo = (cfg.memo || '').trim();
+  const sys = `你是「日日账」App 里的私人记账助手。只根据下面给出的真实记账数据回答，不要编造数据里没有的数字；数据不够就直接说明。回答用简体中文，口语化、简洁；金额保留两位小数；涉及计算时先把数算清楚再给结论。用户问"平均每天"这类问题时，用他给出的时间跨度去除。\n\n【统计口径】${memo || '（用户没有特殊说明）'}\n\n【用户记账数据】\n${buildAIContext()}`;
   const history = state.aiMessages.slice(-8).map(m => ({ role: m.role, content: m.content }));
+  const msgs = [{ role: 'system', content: sys }].concat(history);
+
   try {
-    const base = String(cfg.baseUrl || '').replace(/\/+$/, '');
-    const res = await fetch(base + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
-      body: JSON.stringify({
-        model: cfg.model || 'gpt-4o-mini',
-        messages: [{ role: 'system', content: sys }].concat(history),
-        temperature: 0.3,
-        max_tokens: 900
-      })
-    });
-    if (!res.ok) {
-      const t = await res.text().catch(() => '');
-      throw new Error('接口返回 ' + res.status + (t ? '：' + t.slice(0, 160) : ''));
+    let r = await askAI(cfg, msgs, 1500);
+    if (!r.text || r.finish === 'length') {
+      try {
+        const r2 = await askAI(cfg, msgs, 3000);
+        if (r2.text && (r2.finish !== 'length' || r2.text.length > r.text.length)) r = r2;
+      } catch (e2) {}
     }
-    const data = await res.json();
-    const ans = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '（没有返回内容）';
-    state.aiMessages.push({ role: 'assistant', content: ans });
+    if (!r.text) {
+      throw new Error(r.reason || ('模型返回了空内容' + (r.finish ? '（finish=' + r.finish + '）' : '') + '，通常是 max_tokens 被推理过程用完了'));
+    }
+    ph.remove();
+    state.aiMessages.push({ role: 'assistant', content: r.text });
     renderAI();
   } catch (e) {
-    ph.querySelector('.ai-bubble').innerHTML = '出错了：' + esc(e && e.message ? e.message : '网络异常') + '<br><span style="font-size:12px;color:var(--ink-3)">检查一下 API 地址、Key 是否正确，以及该接口是否允许本机直连（CORS）。</span>';
-    ph.querySelector('.ai-bubble').style.color = 'var(--danger)';
-    scrollAIToBottom();
+    ph.remove();
+    let msg = (e && e.message) || '网络异常';
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(msg)) {
+      msg = '连不上接口地址：检查手机网络和 Base URL 是否写全（通常以 /v1 结尾），或该接口是否允许 App 直接访问（CORS）';
+    }
+    state.aiError = { q: q, msg: msg };
+    renderAI();
   }
 }
 
@@ -2058,6 +2212,9 @@ function openAISettings() {
     <div class="field" style="height:46px"><input id="aiKey" type="password" placeholder="sk-..." value="${esc(cfg.key || '')}" autocomplete="off"></div>
     <div class="form-label">模型名</div>
     <div class="field" style="height:46px"><input id="aiModel" placeholder="gpt-4o-mini / deepseek-chat" value="${esc(cfg.model || '')}"></div>
+    <div class="form-label">统计口径（选填）</div>
+    <div class="field" style="height:auto;padding:8px 12px"><textarea id="aiMemo" rows="3" placeholder="例：房租押一付一共 1400，其中 700 是押金不计入消费，实际房租按每月 700 算" style="width:100%;border:0;outline:0;resize:none;font:inherit;font-size:14px;line-height:1.6;background:transparent;color:var(--ink)">${esc(cfg.memo || '')}</textarea></div>
+    <div class="hint" style="padding:6px 2px 0;font-size:12px">写一句你的特殊情况（比如押金不算消费），以后每次回答都会照着算。</div>
     <div class="sheet-actions">
       <button class="btn-ghost" id="aiTest" style="flex:1">测试连接</button>
       <button class="btn-primary" id="aiSave" style="flex:1">保存</button>
@@ -2069,7 +2226,8 @@ function openAISettings() {
       enabled: true,
       baseUrl: ($('#aiBase').value || '').trim() || 'https://api.openai.com/v1',
       key: ($('#aiKey').value || '').trim(),
-      model: ($('#aiModel').value || '').trim() || 'gpt-4o-mini'
+      model: ($('#aiModel').value || '').trim() || 'gpt-4o-mini',
+      memo: (($('#aiMemo') && $('#aiMemo').value) || '').trim()
     };
     await Store.flushSettings();
     closeSheet(); toast('已保存');
