@@ -633,12 +633,14 @@ const CAT_EMOJIS = ['🍚', '🍜', '🥣', '🧋', '🧻', '🚌', '🎮', '�
 const LS_KEY_REC = 'ririzhang.records.v1';
 const LS_KEY_CAT = 'ririzhang.categories.v1';
 const LS_KEY_SET = 'ririzhang.settings.v1';
+const LS_KEY_CHAT = 'ririzhang.chat.v1';
 
 const Store = {
   mode: 'idb',
   db: null,
   records: [],
   categories: [],
+  chat: [],
   settings: { backupAt: 0, ai: { enabled: false, baseUrl: 'https://api.openai.com/v1', key: '', model: 'gpt-4o-mini' }, lastCat: '', onboarded: false },
 
   async openDB() {
@@ -716,22 +718,24 @@ const Store = {
 
   async init() {
     await this.openDB();
-    let recs = [], cats = [], sets = null;
+    let recs = [], cats = [], sets = null, chat = null;
     if (this.mode === 'idb') {
       try { recs = await this.idbAll('records'); } catch (e) { console.warn(e); }
       try {
         const kv = await this.idbAll('kv');
         const m = {}; kv.forEach(x => { m[x.k] = x.v; });
-        cats = m.categories || null; sets = m.settings || null;
+        cats = m.categories || null; sets = m.settings || null; chat = m.chat || null;
       } catch (e) { console.warn(e); }
     }
     const lsRecs = this.lsRead(LS_KEY_REC, []);
     const lsCats = this.lsRead(LS_KEY_CAT, null);
     const lsSets = this.lsRead(LS_KEY_SET, null);
+    const lsChat = this.lsRead(LS_KEY_CHAT, null);
     // 镜像兜底：DB 空而镜像有数据
     if ((!recs || !recs.length) && Array.isArray(lsRecs) && lsRecs.length) recs = lsRecs;
     if (!cats && lsCats) cats = lsCats;
     if (!sets && lsSets) sets = lsSets;
+    if ((!chat || !chat.length) && Array.isArray(lsChat)) chat = lsChat;
 
     this.records = (recs || []).filter(r => r && r.date && typeof r.amount !== 'undefined').map(r => ({
       id: r.id || uid(), date: r.date, time: r.time || '00:00',
@@ -739,12 +743,15 @@ const Store = {
       note: r.note || '', shop: r.shop || '', created: r.created || Date.now(), updated: r.updated || 0
     }));
     this.categories = (cats && cats.length) ? cats : DEFAULT_CATS.slice();
+    this.chat = (Array.isArray(chat) ? chat : []).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map(m => ({ role: m.role, content: m.content, ts: m.ts || 0 }));
     if (sets && typeof sets === 'object') this.settings = Object.assign({}, this.settings, sets, { ai: Object.assign({}, this.settings.ai, sets.ai || {}) });
 
     // 首次迁移写回
     if (!recs.length && lsRecs.length) await this.flushRecords();
     if (!cats) await this.flushCats();
     if (!sets) await this.flushSettings();
+    if (!chat && Array.isArray(lsChat)) await this.flushChat();
   },
 
   async flushRecords() {
@@ -778,6 +785,11 @@ const Store = {
   async flushSettings() {
     this.lsWrite(LS_KEY_SET, this.settings);
     if (this.mode === 'idb' && this.db) { try { await this.idbPut('kv', { k: 'settings', v: this.settings }); } catch (e) { console.warn(e); } }
+  },
+  async flushChat() {
+    const data = this.chat;
+    this.lsWrite(LS_KEY_CHAT, data);
+    if (this.mode === 'idb' && this.db) { try { await this.idbPut('kv', { k: 'chat', v: data }); } catch (e) { console.warn(e); } }
   },
   cat(id) { return this.categories.find(c => c.id === id) || { id: 'other', name: '其他', emoji: '📦', color: '#94a3b8' }; }
 };
@@ -1900,8 +1912,15 @@ function openMsgActions(i) {
   };
   $('#maDel').onclick = () => {
     state.aiMessages.splice(i, 1);
+    saveAIChat();
     closeSheet(); renderAI(); toast('已删除这条');
   };
+}
+
+/* 聊天记录持久化：写入 Store.chat，同时落 IndexedDB 与 localStorage 镜像 */
+function saveAIChat() {
+  Store.chat = state.aiMessages.map(m => ({ role: m.role, content: String(m.content || ''), ts: m.ts || 0 }));
+  Store.flushChat().catch(() => {});
 }
 
 function clearAIChat() {
@@ -1919,6 +1938,7 @@ function clearAIChat() {
   $('#ccCancel').onclick = closeSheet;
   $('#ccOk').onclick = () => {
     state.aiMessages = [];
+    saveAIChat();
     closeSheet(); renderAI(); toast('对话已清空');
   };
 }
@@ -2024,7 +2044,8 @@ function renderAI() {
     const q = state.aiError && state.aiError.q;
     state.aiError = null;
     if (!q) { renderAI(); return; }
-    state.aiMessages.push({ role: 'assistant', content: '本地计算（没走 AI）：\n\n' + localAnswer(q) });
+    state.aiMessages.push({ role: 'assistant', content: '本地计算（没走 AI）：\n\n' + localAnswer(q), ts: Date.now() });
+    saveAIChat();
     renderAI();
   };
   $$('.sugg button', body).forEach(b => b.addEventListener('click', () => { ta.value = b.dataset.q; sendAI(); }));
@@ -2161,7 +2182,8 @@ async function sendAI(forced) {
   if (!cfg.key) { toast('先配置 API Key'); return; }
   if (ta) { ta.value = ''; ta.style.height = 'auto'; }
   state.aiError = null;
-  state.aiMessages.push({ role: 'user', content: q });
+  state.aiMessages.push({ role: 'user', content: q, ts: Date.now() });
+  saveAIChat();
   renderAI();
   const body = $('#aiBody');
   const ph = document.createElement('div');
@@ -2187,7 +2209,8 @@ async function sendAI(forced) {
       throw new Error(r.reason || ('模型返回了空内容' + (r.finish ? '（finish=' + r.finish + '）' : '') + '，通常是 max_tokens 被推理过程用完了'));
     }
     ph.remove();
-    state.aiMessages.push({ role: 'assistant', content: r.text });
+    state.aiMessages.push({ role: 'assistant', content: r.text, ts: Date.now() });
+    saveAIChat();
     renderAI();
   } catch (e) {
     ph.remove();
@@ -2298,8 +2321,12 @@ function openClearConfirm() {
     await Store.flushRecords();
     if (Store.mode === 'idb' && Store.db) { try { await Store.idbClear('kv'); } catch (e) {} }
     Store.categories = DEFAULT_CATS.slice();
+    Store.chat = [];
+    state.aiMessages = [];
     await Store.flushCats();
     await Store.flushSettings();
+    try { localStorage.removeItem(LS_KEY_CHAT); } catch (e) {}
+    await Store.flushChat();
     closeSheet(); toast('已清空'); renderAll(); renderSettings();
   };
 }
@@ -2401,6 +2428,7 @@ function bindEvents() {
 
 async function boot() {
   await Store.init();
+  state.aiMessages = Store.chat.map(m => ({ role: m.role, content: m.content, ts: m.ts || 0 }));
   state.form.cat = guessCat();
   state.form.time = D.nowHM();
   $('#inpDate').value = state.form.date;
